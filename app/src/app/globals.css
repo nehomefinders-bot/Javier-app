@@ -1,0 +1,101 @@
+:root {
+  --bg: #f7f6f3;
+  --card: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --border: #e4e2dc;
+  --accent: #1f3a5f;
+  --accent-text: #ffffff;
+  --danger: #b42318;
+  --ok: #1a7f37;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
+.muted { color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.stack { display: flex; flex-direction: column; gap: 0.75rem; }
+.row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 500; font-size: 0.9rem; }
+input, textarea, select {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+textarea { min-height: 90px; }
+button, .button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+  display: inline-block;
+}
+button.secondary, .button.secondary { background: #fff; color: var(--accent); }
+button.link { background: none; border: none; color: var(--accent); padding: 0; font-weight: 500; }
+
+.alert { padding: 0.6rem 0.8rem; border-radius: 8px; background: #eef3fb; margin: 0.5rem 0; }
+.alert-error { background: #fdecea; color: var(--danger); }
+
+/* Auth */
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.auth-card { width: 100%; max-width: 380px; }
+.divider { text-align: center; color: var(--muted); margin: 1rem 0; font-size: 0.85rem; }
+.forgot { margin-top: 1rem; }
+.forgot summary { cursor: pointer; color: var(--accent); }
+.forgot form { margin-top: 0.75rem; }
+
+/* App shell */
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.sidebar { background: #fff; border-right: 1px solid var(--border); padding: 1.25rem 1rem; }
+.sidebar .brand { font-weight: 700; margin-bottom: 1.5rem; }
+.sidebar nav { display: flex; flex-direction: column; gap: 0.25rem; }
+.sidebar nav a { padding: 0.45rem 0.6rem; border-radius: 6px; color: var(--text); }
+.sidebar nav a:hover { background: var(--bg); text-decoration: none; }
+.sidebar .signout { margin-top: 2rem; }
+.main { padding: 1.75rem 2rem; max-width: 1100px; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  .main { padding: 1.25rem 1rem; }
+}
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+th { background: #faf9f6; font-weight: 600; color: var(--muted); }
+tr:last-child td { border-bottom: none; }
+
+.badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #eceae4; text-transform: capitalize; }
+.badge.paid, .badge.delivered, .badge.released { background: #e3f4e8; color: var(--ok); }
+.badge.invoiced, .badge.sent, .badge.locked { background: #fff4e0; color: #8a5300; }
+
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 0.4rem 1rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }

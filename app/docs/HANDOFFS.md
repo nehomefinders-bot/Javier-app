@@ -1,0 +1,71 @@
+# Integration handoffs: Aileen and Peter
+
+Status of each handoff point from the Technical Scope. Build against
+the contract below, and use mock data until the other side is ready.
+
+## 1. Booking to Customer (Aileen provides). READY
+
+Inside the app, call the function directly from the booking form's server action:
+
+```ts
+import { matchOrCreateCustomer } from "@/lib/customers";
+
+const { customer_id, project_id, matched } = await matchOrCreateCustomer({
+  name, email, phone, address,
+  service_id,       // your services.id
+  service_name,     // used for the project title
+  appointment_id,   // your appointments.id, if already created
+});
+```
+
+Over HTTP: `POST /api/customers/match-or-create` with header
+`x-internal-secret: $INTERNAL_API_SECRET`. Server side only. Never put the secret in the browser.
+
+- Returns `201` when a new customer was created, `200` when one was matched (by email, then by phone).
+- Always creates a new project with status `booked`.
+- Returns `422` with field errors for bad input.
+
+## 2. Appointments to Dashboard (Peter provides). WAITING ON P6
+
+Aileen needs: `getUpcomingAppointments({ from, to, customerId? })` returning
+`{ id, project_id, customer_id, service_name, starts_at, ends_at, address, status }[]`.
+Used on the dashboard and in the customer profile's "Appointment history" section.
+
+## 3. Job complete to Upload queue (Peter writes, Aileen reads). CONTRACT SET
+
+When Peter marks an appointment complete, he updates the linked project:
+
+```sql
+update projects set status = 'shot', ready_for_upload = true where id = :project_id;
+```
+
+The A5 gallery queue lists `projects where ready_for_upload and status = 'shot'`.
+
+## 4. Services to Invoice (Peter provides). WAITING ON P2
+
+Aileen reads `services (id, name, price_cents, currency)`. Please add the FK in `0002_booking.sql`:
+
+```sql
+alter table projects add constraint projects_service_fk foreign key (service_id) references services(id);
+alter table projects add constraint projects_appointment_fk foreign key (appointment_id) references appointments(id);
+```
+
+## 5. Marked photos to Watermark to Invoice and locked gallery. CONTRACT SET
+
+- Aileen's gallery sets `photos.is_sample = true` on the photos the admin marks.
+- Peter's watermark service reads the original at `photos.original_path` with the service role,
+  writes the preview to `storagePaths.preview(customerId, projectId, photoId)` (from `@/lib/storage`),
+  and sets `photos.preview_path`.
+- Peter makes previews for **every** photo, not only samples, because a locked gallery shows
+  watermarked previews only. Samples are the subset used in the invoice email.
+- Everyone serves files through `/api/files/{photoId}?v=preview`. Never sign URLs directly from UI code.
+
+## 6. Trips to Activity overview (Peter provides). WAITING ON P8
+
+Aileen needs: `getMonthlyMileage({ year })` returning `{ month: "2026-11", miles: number }[]`.
+
+## Shared rules
+
+- Every protected route calls `getSession()` plus a check from `@/lib/access` (or `requireAdmin()` in admin pages and actions).
+- `createAdminClient()` bypasses RLS. Only use it after the access check passes.
+- Migrations are numbered: Aileen uses odd numbers (0001, 0003, ...) and Peter uses even numbers (0002, 0004, ...), so the two of you never clash.
