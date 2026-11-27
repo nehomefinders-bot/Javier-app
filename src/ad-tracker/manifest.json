@@ -1,0 +1,252 @@
+{
+  "title": "Javier Ad Tracker \u2014 private calendar library",
+  "timezone": "America/New_York (Eastern Time)",
+  "destination_relative": "3 Shared Requested Creatives/Ad Tracker",
+  "schedule_status": "All dates are DEMO / PLANNED examples, not actual scheduled posts",
+  "coverage": "9 approved files; 5 planned units, including one 5-member carousel",
+  "assets": [
+    {
+      "id": "slide1",
+      "file": "assets/carousel-slide-1_AD_CLEAN.png",
+      "sha256": "3be149c22e5d1aabdbaee009042d4bf6372173d18cbfcd15f4145b3ece9d06bb",
+      "original_source": "/workspace/javier-clean-graphics-candidates/slides/carousel-slide-1_AD_CLEAN.png",
+      "preview": "thumbnails/carousel-slide-1_AD_CLEAN-480.jpg",
+      "preview_sha256": "01b745515a50761cfdb88b7c719d97a3269d0eeb60151075445394a66a4a4e59",
+      "cache_key": "3be149c22e5d1aabdbaee009042d4bf6372173d18cbfcd15f4145b3ece9d06bb-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "slide2",
+      "file": "assets/carousel-slide-2_AD_CLEAN.png",
+      "sha256": "4c724d4f1a92d8e35eff2cfcd83c72dfbcdf0d522a585d350ecd898fb12b4824",
+      "original_source": "/workspace/javier-clean-graphics-candidates/slides/carousel-slide-2_AD_CLEAN.png",
+      "preview": "thumbnails/carousel-slide-2_AD_CLEAN-480.jpg",
+      "preview_sha256": "2b9db37d3c2ce564ccf6d199b401917cebe2a875181ef2116cf51c55745c15c8",
+      "cache_key": "4c724d4f1a92d8e35eff2cfcd83c72dfbcdf0d522a585d350ecd898fb12b4824-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "slide3",
+      "file": "assets/carousel-slide-3_AD_CLEAN.png",
+      "sha256": "43460731643eaf8ee62f30fc9cd88cbd144a8123633d1881f52d235087b01587",
+      "original_source": "/workspace/javier-clean-graphics-candidates/slides/carousel-slide-3_AD_CLEAN.png",
+      "preview": "thumbnails/carousel-slide-3_AD_CLEAN-480.jpg",
+      "preview_sha256": "37a1ce008168bb17b370192fcc2ba5958250d4183f80d1558936607def489267",
+      "cache_key": "43460731643eaf8ee62f30fc9cd88cbd144a8123633d1881f52d235087b01587-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "slide4",
+      "file": "assets/carousel-slide-4_AD_CLEAN.png",
+      "sha256": "79338217ec00103a216410ed31830552764b22d7c0d0deaa1f5f97b6314c5343",
+      "original_source": "/workspace/javier-clean-graphics-candidates/slides/carousel-slide-4_AD_CLEAN.png",
+      "preview": "thumbnails/carousel-slide-4_AD_CLEAN-480.jpg",
+      "preview_sha256": "750e9760659001daf7131463f5c33f6c4b567952fa3e3b42861b646df3321267",
+      "cache_key": "79338217ec00103a216410ed31830552764b22d7c0d0deaa1f5f97b6314c5343-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "slide5",
+      "file": "assets/carousel-slide-5_AD_CLEAN.png",
+      "sha256": "2b320193953721d0fd77a47ba0ad6dcdc0a7b68e512b17725d1f3d683025c68c",
+      "original_source": "/workspace/javier-clean-graphics-candidates/slides/carousel-slide-5_AD_CLEAN.png",
+      "preview": "thumbnails/carousel-slide-5_AD_CLEAN-480.jpg",
+      "preview_sha256": "28ba012c8fb47139f5aeddde0bfbfd1d0947a4f1d4ef10cfd34abdb5a15f094c",
+      "cache_key": "2b320193953721d0fd77a47ba0ad6dcdc0a7b68e512b17725d1f3d683025c68c-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "A",
+      "file": "assets/A_bold-editorial-thumbnail_SAMPLE-DRAFT_AD_CLEAN.png",
+      "sha256": "29484a9ef1fb2e804d35b3ae65fe719715069bba79a5804c1cfa328957bcc951",
+      "original_source": "/workspace/javier-clean-graphics-candidates/modern/A_bold-editorial-thumbnail_SAMPLE-DRAFT_AD_CLEAN.png",
+      "preview": "thumbnails/A_bold-editorial-thumbnail_SAMPLE-DRAFT_AD_CLEAN-480.jpg",
+      "preview_sha256": "75088e6fd26e711553a56a154a937156eeb5eae257538b8072b644974dc69c20",
+      "cache_key": "29484a9ef1fb2e804d35b3ae65fe719715069bba79a5804c1cfa328957bcc951-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "B",
+      "file": "assets/B_cinematic-story-collage_SAMPLE-DRAFT_AD_CLEAN.png",
+      "sha256": "dc0ec16aec0b5a32934794f1c3cd295e6ea08d1fa2efc4df52301ef86cdf374a",
+      "original_source": "/workspace/javier-clean-graphics-candidates/modern/B_cinematic-story-collage_SAMPLE-DRAFT_AD_CLEAN.png",
+      "preview": "thumbnails/B_cinematic-story-collage_SAMPLE-DRAFT_AD_CLEAN-480.jpg",
+      "preview_sha256": "ce33b15c610deaacb21f0e4234a76c8a8b722f55be538cfbed7e84d39fc4d89d",
+      "cache_key": "dc0ec16aec0b5a32934794f1c3cd295e6ea08d1fa2efc4df52301ef86cdf374a-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "acquisition-ad",
+      "file": "assets/javier-ad-review_AD_CLEAN.png",
+      "sha256": "1502e8e1a949b329b79424141ca7f540fa23dd6ed7cef10032801ed92fc5f41c",
+      "original_source": "/workspace/javier-clean-graphics-candidates/acquisition/javier-ad-review_AD_CLEAN.png",
+      "preview": "thumbnails/javier-ad-review_AD_CLEAN-480.jpg",
+      "preview_sha256": "54d033366dedc4e14ed93287c01c2fac9d7bb84d7215613485635a9d0d1e7f2a",
+      "cache_key": "1502e8e1a949b329b79424141ca7f540fa23dd6ed7cef10032801ed92fc5f41c-480px-jpeg-q88-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    },
+    {
+      "id": "video",
+      "file": "assets/CLEAN_Showcase_SOURCE_REBUILD_REVIEW.mp4",
+      "sha256": "40b69da3f6a3a3b8f4f6896d434ae52423d54410291c23da1fed1ea15fe896ee",
+      "original_source": "/workspace/javier-clean-graphics-candidates/CLEAN_Showcase_SOURCE_REBUILD_REVIEW.mp4",
+      "preview": "thumbnails/video-poster-480.jpg",
+      "preview_sha256": "75cf13328ecb4e667d39a948a253dd4f924c6d00d9e7effd504504246be055d4",
+      "cache_key": "40b69da3f6a3a3b8f4f6896d434ae52423d54410291c23da1fed1ea15fe896ee-6sec-480px-jpeg-v1",
+      "canva_design_id": null,
+      "canva_edit_url": null,
+      "canva_status": "Canva draft not yet created / no exact matching source located",
+      "status": "PRIVATE REVIEW \u2014 not published or scheduled"
+    }
+  ],
+  "proposed_units": [
+    {
+      "date": "2026-11-09",
+      "weekday": "Monday",
+      "title": "Listing-presentation carousel",
+      "members": [
+        "slide1",
+        "slide2",
+        "slide3",
+        "slide4",
+        "slide5"
+      ],
+      "kind": "ONE carousel \u00b7 five members"
+    },
+    {
+      "date": "2026-11-11",
+      "weekday": "Wednesday",
+      "title": "First showing happens online",
+      "members": [
+        "A"
+      ],
+      "kind": "Editorial ad"
+    },
+    {
+      "date": "2026-11-13",
+      "weekday": "Friday",
+      "title": "Every listing has a story",
+      "members": [
+        "B"
+      ],
+      "kind": "Cinematic collage"
+    },
+    {
+      "date": "2026-11-16",
+      "weekday": "Monday",
+      "title": "Your next listing \u2014 thoughtfully photographed",
+      "members": [
+        "acquisition-ad"
+      ],
+      "kind": "Acquisition ad"
+    },
+    {
+      "date": "2026-11-18",
+      "weekday": "Wednesday",
+      "title": "Clean photography showcase",
+      "members": [
+        "video"
+      ],
+      "kind": "24-second source-rebuilt video"
+    }
+  ],
+  "earlier_drafts_preserved": [
+    {
+      "id": "javier-existing-carousel-4dc636895235ef0f",
+      "slide": 1,
+      "date": "2026-11-09",
+      "dateProposed": true,
+      "status": "draft-review",
+      "title": "Your photos are your listing pitch",
+      "sourceFilename": "2026-11-04_Endless Prospects_Javier Sample Carousel Slide 1_v3.png",
+      "sourceSha256": "4dc636895235ef0fcb68d78215397fa3ee4bb0c78983342342603dcabce0a6e6",
+      "warning": "Existing creative; approval, service and delivery claims have not been verified."
+    },
+    {
+      "id": "javier-existing-carousel-3298649c00263762",
+      "slide": 2,
+      "date": "2026-11-11",
+      "dateProposed": true,
+      "status": "draft-review",
+      "title": "Sellers choosing their marketer",
+      "sourceFilename": "2026-11-04_Endless Prospects_Javier Sample Carousel Slide 2_v3.png",
+      "sourceSha256": "3298649c002637629e0115a3fbfac0b3c8761140c18ce012901f518e5f0aed39",
+      "warning": "Existing creative; approval, service and delivery claims have not been verified."
+    },
+    {
+      "id": "javier-existing-carousel-11e1aec3384787ca",
+      "slide": 3,
+      "date": "2026-11-13",
+      "dateProposed": true,
+      "status": "draft-review",
+      "title": "Drone + twilight",
+      "sourceFilename": "2026-11-04_Endless Prospects_Javier Sample Carousel Slide 3_v3.png",
+      "sourceSha256": "11e1aec3384787ca3c5ee261ac4122c9c1bbe965384d366408c9e1cb51357acb",
+      "warning": "Existing creative; approval, service and delivery claims have not been verified."
+    },
+    {
+      "id": "javier-existing-carousel-213b3c7c421ab65a",
+      "slide": 4,
+      "date": "2026-11-16",
+      "dateProposed": true,
+      "status": "draft-review",
+      "title": "Bright, true-to-space interiors",
+      "sourceFilename": "2026-11-04_Endless Prospects_Javier Sample Carousel Slide 4_v3.png",
+      "sourceSha256": "213b3c7c421ab65a9fc6403c2e9fe1d681c2fbff448aee1f2ed4ed9b434e2e99",
+      "warning": "Existing creative; approval, service and delivery claims have not been verified."
+    },
+    {
+      "id": "javier-existing-carousel-3d3d084e9e8e5076",
+      "slide": 5,
+      "date": "2026-11-18",
+      "dateProposed": true,
+      "status": "draft-review",
+      "title": "Space, light and detail",
+      "sourceFilename": "2026-11-04_Endless Prospects_Javier Sample Carousel Slide 5_v3.png",
+      "sourceSha256": "3d3d084e9e8e5076b9d2e6367d8ec328acfd893dc05971f926645d1cd31bf84d",
+      "warning": "This creative includes unverified \u201cPhotos delivered within 24\u201348 hours\u201d wording."
+    },
+    {
+      "id": "javier-existing-carousel-fea42dffe45d6d43",
+      "slide": 6,
+      "date": "2026-11-20",
+      "dateProposed": true,
+      "status": "draft-review",
+      "title": "Bring high-end photos to your appointment",
+      "sourceFilename": "2026-11-04_Endless Prospects_Javier Sample Carousel Slide 6_v2.png",
+      "sourceSha256": "fea42dffe45d6d43898b39bc10c37726afd03e48d98fdc6c8d8dcec4d812d10f",
+      "warning": "Existing creative; approval, service and delivery claims have not been verified."
+    }
+  ],
+  "canva_search": "Searched Javier, Your listing, Every listing has a story. No exact approved creative source located; unrelated newsletter/templates intentionally not substituted. These PNGs were produced by local source builders.",
+  "canva_blocker": "Connected native imports require already-public HTTPS media; private/local generated files cannot be uploaded/hosted merely to manufacture an import URL. No Canva source links fabricated.",
+  "rights_and_copy": "Private review only. Ownership/publication rights and preexisting MLS-ready/24\u201348-hour claims unverified. Existing watermarked-sample captions unchanged by instruction.",
+  "duplicates": "Copies in this Ad Tracker and both roots are intentional; earlier source files preserved.",
+  "index_sha256_previous": "1fafc1d6390541f26fdddfda9cf374a79c8c9b3153ae74d416c090db7f7cbb3b",
+  "index_sha256": "9ca2260e271183a28406d1c78e5f26da59b00834a6ff5ba0bc7a8831a97f1e22",
+  "css_fix": "Carousel members use wrapping CSS grid; page overflow-x hidden; images max-width 100%; no horizontal scroller for five thumbs. Content not clipped by overflow:hidden on thumbs \u2014 they wrap."
+}
