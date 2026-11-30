@@ -3,14 +3,19 @@
  * real app. Injected by scripts/copy-demo.mjs; the original in /src is not
  * changed.
  *  - Sidebar sections that have a real, database-backed page open it
- *    (Clients -> /admin/customers, Mileage -> /admin/mileage) and get a
+ *    (Clients, Photos, Mileage, Settings) and get a
  *    teal "live" dot. A Mileage item is added under Appointments, and a
  *    Settings item (business profile) at the bottom of the menu.
  *  - "/?s=<section>" opens that section (used by the real pages' sidebar).
  *  - Adds the signed-in email and a Sign out button to the sidebar.
  */
 (function () {
-  var LIVE = { clients: "/admin/customers", mileage: "/admin/mileage", settings: "/admin/settings" };
+  var LIVE = {
+    clients: "/admin/customers",
+    photos: "/admin/galleries",
+    mileage: "/admin/mileage",
+    settings: "/admin/settings",
+  };
   var GEAR_SVG =
     '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var CAR_SVG =

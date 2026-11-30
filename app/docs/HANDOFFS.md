@@ -120,3 +120,14 @@ const profile = await getBusinessProfile(); // profile.logo_url, profile.email, 
 The logo is in the public `branding` bucket, so `logo_url` works in emails.
 Use it for any email or document that needs the business details (e.g. booking
 confirmations).
+
+## Galleries and uploads (A5, Aileen). READY
+
+- Photos page: `/admin/galleries`. Gallery page: `/admin/galleries/{id}`.
+- Upload queue shows projects with `ready_for_upload = true` or status `shot`
+  that have no photos yet (handoff 3).
+- Photos upload straight to the private `photos` bucket; each finished photo
+  has `status = 'uploaded'`, a thumbnail (`thumb_path`) and `is_sample`.
+- **Watermark (P7, Peter):** make a watermarked preview for each uploaded
+  photo, write it to `storagePaths.preview(...)` and set `photos.preview_path`.
+  Locked galleries show customers only `preview_path` files.

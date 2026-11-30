@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Gallery, Invoice, Project } from "@/lib/types";
 import { addAddress, createProject, deleteCustomer, updateCustomer } from "../actions";
+import { openGallery } from "../../galleries/actions";
 
 const money = (cents: number, currency = "usd") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
@@ -112,10 +113,18 @@ export default async function CustomerProfilePage({
                   <td><span className={`badge ${p.status}`}>{p.status}</span></td>
                   <td>
                     {g ? (
-                      <span className={`badge ${g.delivery_status}`}>
-                        {g.delivery_status.replace("_", " ")}{g.access_granted ? "" : " (access removed)"}
-                      </span>
-                    ) : "—"}
+                      <Link href={`/admin/galleries/${g.id}`}>
+                        <span className={`badge ${g.delivery_status}`}>
+                          {g.delivery_status.replace("_", " ")}{g.access_granted ? "" : " (access removed)"}
+                        </span>{" "}
+                        Open
+                      </Link>
+                    ) : (
+                      <form action={openGallery}>
+                        <input type="hidden" name="project_id" value={p.id} />
+                        <button type="submit" className="secondary">Create gallery</button>
+                      </form>
+                    )}
                   </td>
                   <td>{new Date(p.created_at).toLocaleDateString("en-US")}</td>
                 </tr>

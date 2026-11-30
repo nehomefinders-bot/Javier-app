@@ -1,0 +1,110 @@
+/* A5 Photos / galleries, in the dashboard's glass style */
+.gl-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.gl-top h2 { margin-top: 0; }
+.gl-queue-list { list-style: none; display: grid; gap: 8px; }
+.gl-queue-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  background: #fff;
+}
+.gl-queue-list li div { display: grid; }
+.gl-queue-list .muted { font-size: 12.5px; }
+.gl-sub { font-size: 12px; }
+.gl-off { color: var(--danger); font-weight: 600; }
+.gl-back { margin-bottom: 6px; font-size: 13px; }
+.gl-badges { display: grid; justify-items: end; gap: 6px; font-size: 13px; }
+
+.gl-access {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.gl-access p { font-size: 13px; margin-top: 2px; }
+
+/* Drop zone */
+.gl-drop {
+  border: 2px dashed #9fb4d3;
+  border-radius: 18px;
+  background: #ffffffa8;
+  padding: 30px 20px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.gl-drop:hover, .gl-drop.over { background: #eef4ff; border-color: #3a7be0; }
+.gl-drop-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: #fff;
+  background: linear-gradient(115deg, #3a7be0, #173d8a);
+  margin-bottom: 6px;
+}
+.gl-drop .muted { font-size: 12.5px; }
+
+/* Progress */
+.gl-progress { margin-top: 14px; }
+.gl-progress-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.gl-bar { height: 8px; border-radius: 99px; background: #e3e9f2; overflow: hidden; }
+.gl-bar span { display: block; height: 100%; background: linear-gradient(90deg, #3a7be0, #173d8a); transition: width 0.2s; }
+.gl-files { list-style: none; margin-top: 10px; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; font-size: 12.5px; }
+.gl-files li { display: grid; grid-template-columns: minmax(0, 1fr) 80px 150px; gap: 10px; padding: 4px 2px; border-bottom: 1px solid #eef1f6; }
+.gl-fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-fstate { text-align: right; }
+.gl-files li.error .gl-fstate { color: var(--danger); }
+.gl-files li.processing .gl-fstate { color: #8a5300; }
+
+/* Grid */
+.gl-grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gl-hint { font-size: 12.5px; }
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.gl-photo {
+  position: relative;
+  background: #fff;
+  border: 1px solid #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px #18385415;
+}
+.gl-photo.sample { border-color: #dfb649; box-shadow: 0 0 0 2px #dfb64966, 0 6px 18px #18385415; }
+.gl-photo img, .gl-nothumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #e9edf3; }
+.gl-nothumb { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.gl-star {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+  font-size: 16px;
+  background: #0d1b36aa;
+  color: #fff;
+  box-shadow: none;
+}
+.gl-star.on { background: linear-gradient(135deg, #dfb649, #aa7817); }
+.gl-photo figcaption { padding: 8px 10px 10px; display: grid; gap: 2px; font-size: 12px; }
+.gl-cap-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-cap-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+button.gl-del { background: none; border: 0; box-shadow: none; color: var(--danger); padding: 0; font-size: 12px; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .gl-top { grid-template-columns: 1fr; }
+  .gl-access { flex-direction: column; align-items: flex-start; }
+  .gl-files li { grid-template-columns: minmax(0, 1fr) 110px; }
+  .gl-fsize { display: none; }
+}

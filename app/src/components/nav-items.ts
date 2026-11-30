@@ -17,6 +17,7 @@ export interface NavItem {
 // open that section of the dashboard.
 const LIVE: Record<string, string> = {
   clients: "/admin/customers",
+  photos: "/admin/galleries",
   mileage: "/admin/mileage",
   settings: "/admin/settings",
 };

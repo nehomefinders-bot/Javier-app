@@ -72,6 +72,13 @@ export interface Photo {
   preview_path: string | null;
   thumb_path: string | null;
   is_sample: boolean;
+  status: "pending" | "uploaded" | "failed";
+  size_bytes: number | null;
+  width: number | null;
+  height: number | null;
+  sort_order: number;
+  uploaded_at: string | null;
+  created_at: string;
 }
 
 export interface Invoice {
