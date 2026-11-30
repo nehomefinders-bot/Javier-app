@@ -1,9 +1,23 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+/**
+ * Where email links (magic link, password reset) send the user back to.
+ * Uses the site the request came from, so preview deployments work too.
+ * Supabase only accepts URLs on its Redirect URLs allowlist.
+ */
+async function siteUrl(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (host) {
+    const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+}
 
 function safeNext(value: FormDataEntryValue | null): string {
   const v = typeof value === "string" ? value : "";
@@ -32,7 +46,7 @@ export async function sendMagicLink(formData: FormData) {
   await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next === "/" ? "/dashboard" : next)}`,
+      emailRedirectTo: `${await siteUrl()}/auth/callback?next=${encodeURIComponent(next === "/" ? "/dashboard" : next)}`,
       // A first-time customer gets a login here. The profile trigger links it
       // to the customer record with the same email; a login with no matching
       // customer record can see nothing.
@@ -47,7 +61,7 @@ export async function sendPasswordReset(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl()}/auth/callback?next=/reset-password`,
+    redirectTo: `${await siteUrl()}/auth/callback?next=/reset-password`,
   });
   redirect(`/login?reset=1`);
 }
