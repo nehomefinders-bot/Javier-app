@@ -69,3 +69,14 @@ Aileen needs: `getMonthlyMileage({ year })` returning `{ month: "2026-11", miles
 - Every protected route calls `getSession()` plus a check from `@/lib/access` (or `requireAdmin()` in admin pages and actions).
 - `createAdminClient()` bypasses RLS. Only use it after the access check passes.
 - Migrations are numbered: Aileen uses odd numbers (0001, 0003, ...) and Peter uses even numbers (0002, 0004, ...), so the two of you never clash.
+
+## Note for new tables (Peter too)
+
+This Supabase project does NOT auto-grant table access to API roles. Every
+new table needs, besides RLS:
+
+```sql
+grant select, insert, update, delete on public.<table> to authenticated, service_role;
+```
+
+Without it, queries fail with "permission denied for table".
