@@ -47,8 +47,8 @@ create table if not exists public.mileage_settings (
   home_address       text,
   starting_odometer  numeric(10,1),
   odometer_year      int,
-  rate_per_mile      numeric(6,4) not null default 0.725,
-  rate_label         text not null default 'IRS 2026',
+  rate_per_mile      numeric(6,4) not null default 0.76,   -- only used when rate_label <> 'IRS standard'
+  rate_label         text not null default 'IRS standard', -- 'IRS standard' = IRS table by trip date
   timezone           text not null default 'America/New_York',
   calendar_ics_url   text,   -- secret iCal address of the shoot calendar (admin only)
   auto_log           boolean not null default true,

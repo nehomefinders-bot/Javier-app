@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapsProvider } from "./geo";
 import type { MileageSettings, MonthlyMileage, PublicSettings, Trip } from "./types";
+import { IRS_STANDARD } from "./types";
 
 /**
  * Data access for the mileage tracker. Uses the service role, so call
@@ -21,8 +22,8 @@ export async function getSettings(): Promise<MileageSettings> {
     home_address: s.home_address ?? null,
     starting_odometer: num(s.starting_odometer),
     odometer_year: s.odometer_year ?? null,
-    rate_per_mile: Number(s.rate_per_mile ?? 0.725),
-    rate_label: s.rate_label ?? "IRS 2026",
+    rate_per_mile: Number(s.rate_per_mile ?? 0.76),
+    rate_label: s.rate_label ?? IRS_STANDARD,
     timezone: s.timezone ?? "America/New_York",
     calendar_ics_url: s.calendar_ics_url ?? null,
     auto_log: s.auto_log ?? true,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MonthlyMileage, PublicSettings, Trip } from "@/lib/mileage/types";
-import { PURPOSE_OPTIONS } from "@/lib/mileage/types";
+import { IRS_STANDARD, PURPOSE_OPTIONS, rateFor } from "@/lib/mileage/types";
 
 type Tab = "live" | "address" | "manual";
 
@@ -150,7 +150,8 @@ export function MileageTracker({
   const yearMiles = useMemo(() => trips.reduce((s, t) => s + Number(t.miles), 0), [trips]);
   const startOdo = settings.odometer_year === year || settings.odometer_year == null ? settings.starting_odometer : null;
   const cumulative = (startOdo ?? 0) + yearMiles;
-  const deduction = yearMiles * settings.rate_per_mile;
+  const deduction = trips.reduce((s, t) => s + t.miles * rateFor(t.trip_date, settings), 0);
+  const irs = settings.rate_label === IRS_STANDARD;
   const maxMonth = Math.max(1, ...monthly.map((m) => m.miles));
   const review = trips.filter((t) => t.needs_review).length;
 
@@ -189,14 +190,14 @@ export function MileageTracker({
 
   function exportCsv() {
     const rows = [
-      ["Date", "From", "To", "Purpose", "Miles", `Deduction (@ $${settings.rate_per_mile}/mi)`, "Source", "Notes"],
+      ["Date", "From", "To", "Purpose", "Miles", irs ? "Deduction (IRS rate on trip date)" : `Deduction (@ $${settings.rate_per_mile}/mi)`, "Source", "Notes"],
       ...trips.map((t) => [
         t.trip_date,
         t.from_address ?? "",
         t.to_address ?? "",
         t.purpose,
         t.miles.toFixed(2),
-        (t.miles * settings.rate_per_mile).toFixed(2),
+        (t.miles * rateFor(t.trip_date, settings)).toFixed(2),
         SOURCE_LABEL[t.source] ?? t.source,
         [t.appointment_title, t.notes].filter(Boolean).join(" | "),
       ]),
@@ -273,7 +274,7 @@ export function MileageTracker({
           <div className="mt-eyebrow dark">Estimated deduction</div>
           <div className="mt-num teal">{fmtUsd(deduction)}</div>
           <div className="muted mt-small">
-            @ ${settings.rate_per_mile}/mi ({settings.rate_label})
+            {irs ? (year === 2026 ? "IRS rate by trip date: 72.5¢ Jan–Jun, 76¢ Jul–Dec" : "IRS standard rate by trip date") : `@ $${settings.rate_per_mile}/mi (${settings.rate_label})`}
           </div>
         </div>
         <div className="mt-auto">
@@ -370,7 +371,7 @@ export function MileageTracker({
                     {t.mode === "auto" && t.edited && <div className="muted mt-small">edited</div>}
                   </td>
                   <td className="mt-num-cell">{fmtMi(t.miles)}</td>
-                  <td className="mt-num-cell teal">{fmtUsd(t.miles * settings.rate_per_mile)}</td>
+                  <td className="mt-num-cell teal">{fmtUsd(t.miles * rateFor(t.trip_date, settings))}</td>
                   <td className="mt-actions">
                     <button type="button" className="secondary" onClick={() => setEditing(t)} aria-label="Edit trip">
                       Edit
@@ -842,13 +843,18 @@ function SettingsPanel({
           />
         </label>
         <label>
-          Rate per mile ($)
-          <input type="number" step="0.001" min={0} max={5} value={rate} onChange={(e) => setRate(e.target.value)} />
+          Deduction rate
+          <select value={rateLabel === IRS_STANDARD ? IRS_STANDARD : "custom"} onChange={(e) => setRateLabel(e.target.value === IRS_STANDARD ? IRS_STANDARD : "Custom rate")}>
+            <option value={IRS_STANDARD}>IRS standard rate on each trip date</option>
+            <option value="custom">Custom fixed rate</option>
+          </select>
         </label>
-        <label>
-          Rate label
-          <input value={rateLabel} onChange={(e) => setRateLabel(e.target.value)} />
-        </label>
+        {rateLabel !== IRS_STANDARD && (
+          <label>
+            Custom rate per mile ($)
+            <input type="number" step="0.001" min={0} max={5} value={rate} onChange={(e) => setRate(e.target.value)} />
+          </label>
+        )}
         <label>
           Time zone
           <input value={tz} onChange={(e) => setTz(e.target.value)} />

@@ -76,7 +76,8 @@ SQL: `select * from mileage_monthly` (view, admin RLS).
 
 ### Mileage tracker notes (P8)
 
-- Page: `/admin/mileage` (sidebar "Mileage"). Tables in `supabase/migrations/0004_mileage.sql`.
+- Page: `/admin/mileage` (sidebar "Mileage"). Tables in `supabase/migrations/0004_mileage.sql` and `0006_mileage_irs_rates.sql` (Peter: next even number is 0008).
+- Deductions use the IRS rate on each trip date by default (2026: 72.5c Jan-Jun, 76c Jul-Dec), from `IRS_BUSINESS_RATES` in `src/lib/mileage/types.ts`.
 - Auto-log: every completed appointment with a street address becomes a trip
   (home base -> shoot(s) -> home, chained per day), measured with driving distance.
   Sources: the shoot calendar's iCal feed (set on the Mileage page), Peter's

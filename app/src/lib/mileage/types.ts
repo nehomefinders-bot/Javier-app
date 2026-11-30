@@ -80,3 +80,27 @@ export interface MonthlyMileage {
   month: string; // "2026-11"
   miles: number;
 }
+
+/**
+ * IRS standard mileage rates for business use ($/mile), newest first.
+ * Source: https://www.irs.gov/tax-professionals/standard-mileage-rates
+ * 2026 has two rates: 72.5¢ Jan 1 – Jun 30 (IR-2025-128) and 76¢ Jul 1 – Dec 31 (IR-2026-29).
+ */
+export const IRS_BUSINESS_RATES: { from: string; rate: number; source: string }[] = [
+  { from: "2026-07-01", rate: 0.76, source: "IR-2026-29" },
+  { from: "2026-01-01", rate: 0.725, source: "IR-2025-128" },
+  { from: "2025-01-01", rate: 0.7, source: "IR-2024-312" },
+  { from: "2024-01-01", rate: 0.67, source: "IR-2023-239" },
+];
+
+/** Label that means "use the IRS table by trip date" instead of one fixed rate. */
+export const IRS_STANDARD = "IRS standard";
+
+export function irsRateFor(date: string) {
+  return (IRS_BUSINESS_RATES.find((r) => date >= r.from) ?? IRS_BUSINESS_RATES[IRS_BUSINESS_RATES.length - 1]).rate;
+}
+
+/** Deduction rate for a trip date: the IRS table by default, or the custom fixed rate. */
+export function rateFor(date: string, s: { rate_label: string; rate_per_mile: number }) {
+  return s.rate_label === IRS_STANDARD ? irsRateFor(date) : s.rate_per_mile;
+}
