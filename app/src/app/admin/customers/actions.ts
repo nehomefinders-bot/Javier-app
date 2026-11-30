@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { deleteCustomerFiles } from "@/lib/galleries";
 import { createClient } from "@/lib/supabase/server";
 
 const customerSchema = z.object({
@@ -76,8 +77,35 @@ export async function createProject(customerId: string, formData: FormData) {
   revalidatePath(`/admin/customers/${customerId}`);
 }
 
+export async function updateAddress(customerId: string, addressId: string, formData: FormData) {
+  await requireAdmin();
+  const page = `/admin/customers/${customerId}`;
+  const address = String(formData.get("address") ?? "").trim().slice(0, 500);
+  if (!address) redirect(`${page}?error=${encodeURIComponent("Address can't be empty")}`);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("customer_addresses")
+    .update({ address })
+    .eq("id", addressId)
+    .eq("customer_id", customerId);
+  if (error) {
+    const msg = error.code === "23505" ? "That address is already on this client" : "Could not save";
+    redirect(`${page}?error=${encodeURIComponent(msg)}`);
+  }
+  revalidatePath(page);
+  redirect(`${page}?saved=1`);
+}
+
+export async function deleteAddress(customerId: string, addressId: string) {
+  await requireAdmin();
+  const supabase = await createClient();
+  await supabase.from("customer_addresses").delete().eq("id", addressId).eq("customer_id", customerId);
+  revalidatePath(`/admin/customers/${customerId}`);
+}
+
 export async function deleteCustomer(id: string) {
   await requireAdmin();
+  await deleteCustomerFiles(id); // photo files in storage; rows cascade below
   const supabase = await createClient();
   await supabase.from("customers").delete().eq("id", id);
   revalidatePath("/admin/customers");

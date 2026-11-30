@@ -228,6 +228,57 @@ export async function deletePhoto(photoId: string): Promise<void> {
   await refreshGalleryStatus(photo.gallery_id);
 }
 
+/** Delete many photos from one gallery at once (files + rows). */
+export async function deletePhotos(galleryId: string, photoIds: string[]): Promise<number> {
+  if (!photoIds.length) return 0;
+  if (photoIds.length > 1000) throw new GalleryError("Delete at most 1000 photos at a time");
+  const db = createAdminClient();
+  const { data: rows, error } = await db
+    .from("photos")
+    .select("id, original_path, preview_path, thumb_path")
+    .eq("gallery_id", galleryId)
+    .in("id", photoIds);
+  if (error) throw error;
+  if (!rows?.length) return 0;
+
+  const paths = rows.flatMap((r) => [r.original_path, r.preview_path, r.thumb_path]).filter(Boolean) as string[];
+  for (let i = 0; i < paths.length; i += 900) {
+    await db.storage.from(PHOTO_BUCKET).remove(paths.slice(i, i + 900));
+  }
+  const ids = rows.map((r) => r.id);
+  await db.from("photos").delete().eq("gallery_id", galleryId).in("id", ids);
+  await refreshGalleryStatus(galleryId);
+  return ids.length;
+}
+
+/** Removes every stored photo file for a customer (before deleting the customer). */
+export async function deleteCustomerFiles(customerId: string): Promise<void> {
+  await deleteFilesForGalleries({ customerId });
+}
+
+/** Removes every stored photo file for one project (before deleting the project). */
+export async function deleteProjectFiles(projectId: string): Promise<void> {
+  await deleteFilesForGalleries({ projectId });
+}
+
+async function deleteFilesForGalleries(where: { customerId?: string; projectId?: string }): Promise<void> {
+  const db = createAdminClient();
+  let q = db.from("galleries").select("id");
+  if (where.customerId) q = q.eq("customer_id", where.customerId);
+  if (where.projectId) q = q.eq("project_id", where.projectId);
+  const { data: galleries } = await q;
+  const galleryIds = (galleries ?? []).map((g) => g.id);
+  if (!galleryIds.length) return;
+  const { data: rows } = await db
+    .from("photos")
+    .select("original_path, preview_path, thumb_path")
+    .in("gallery_id", galleryIds);
+  const paths = (rows ?? []).flatMap((r) => [r.original_path, r.preview_path, r.thumb_path]).filter(Boolean) as string[];
+  for (let i = 0; i < paths.length; i += 900) {
+    await db.storage.from(PHOTO_BUCKET).remove(paths.slice(i, i + 900));
+  }
+}
+
 export async function setSample(photoId: string, isSample: boolean): Promise<void> {
   const db = createAdminClient();
   const { error, count } = await db

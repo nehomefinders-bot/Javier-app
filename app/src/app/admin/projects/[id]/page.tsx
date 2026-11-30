@@ -1,0 +1,178 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { requireAdmin } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { PROJECT_STATUSES } from "@/lib/types";
+import { openGallery } from "../../galleries/actions";
+import { deleteProject, updateProject } from "../actions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Edit project – Javier Rosa Photography" };
+
+interface ProjectDetail {
+  id: string;
+  title: string;
+  property_address: string | null;
+  status: string;
+  created_at: string;
+  customers: { id: string; full_name: string; email: string; phone: string | null } | null;
+  galleries: { id: string }[] | { id: string } | null;
+}
+
+const STATUS_HELP: Record<string, string> = {
+  booked: "Booked",
+  shot: "Shot (ready for upload)",
+  uploaded: "Uploaded",
+  invoiced: "Invoiced",
+  paid: "Paid",
+  delivered: "Delivered",
+};
+
+export default async function ProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ saved?: string; error?: string }>;
+}) {
+  const session = await requireAdmin();
+  const { id } = await params;
+  const { saved, error } = await searchParams;
+  const supabase = await createClient();
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, title, property_address, status, created_at, customers(id, full_name, email, phone), galleries(id)")
+    .eq("id", id)
+    .maybeSingle<ProjectDetail>();
+  if (!project) notFound();
+
+  const gallery = Array.isArray(project.galleries) ? project.galleries[0] : project.galleries;
+  const { data: addresses } = project.customers
+    ? await supabase.from("customer_addresses").select("address").eq("customer_id", project.customers.id).order("created_at")
+    : { data: [] };
+
+  let photoCount = 0;
+  if (gallery) {
+    const { data: stat } = await supabase.from("gallery_stats").select("photo_count").eq("gallery_id", gallery.id).maybeSingle();
+    photoCount = stat?.photo_count ?? 0;
+  }
+
+  const save = updateProject.bind(null, project.id);
+  const remove = deleteProject.bind(null, project.id);
+
+  return (
+    <AppShell active="clients" email={session.email}>
+      <p style={{ marginBottom: 6, fontSize: 13 }}>
+        {project.customers ? (
+          <Link href={`/admin/customers/${project.customers.id}`}>← Back to {project.customers.full_name}</Link>
+        ) : (
+          <Link href="/admin/customers">← Back to clients</Link>
+        )}
+      </p>
+      <div className="hero">
+        <div>
+          <h1>Edit project</h1>
+          <p>
+            Created {new Date(project.created_at).toLocaleDateString("en-US")}
+          </p>
+        </div>
+      </div>
+
+      {error && <p className="alert alert-error">{error}</p>}
+      {saved && <p className="alert alert-ok">Project saved.</p>}
+
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
+        <form action={save} className="card stack">
+          <h2 style={{ marginTop: 0 }}>Project details</h2>
+          <label>
+            Project name
+            <input name="title" defaultValue={project.title} required maxLength={200} />
+          </label>
+          <label>
+            Property address
+            <input
+              name="property_address"
+              defaultValue={project.property_address ?? ""}
+              list="client-addresses"
+              placeholder="123 Main St, Taunton MA 02780"
+              maxLength={500}
+            />
+            <datalist id="client-addresses">
+              {(addresses ?? []).map((a) => (
+                <option key={a.address} value={a.address} />
+              ))}
+            </datalist>
+          </label>
+          <label>
+            Status
+            <select name="status" defaultValue={project.status}>
+              {PROJECT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_HELP[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div>
+            <button type="submit">Save project</button>
+          </div>
+        </form>
+
+        <div className="stack">
+          <div className="card stack">
+            <h2 style={{ marginTop: 0 }}>Client</h2>
+            {project.customers ? (
+              <>
+                <div>
+                  <strong>{project.customers.full_name}</strong>
+                  <div className="muted">{project.customers.email}</div>
+                  {project.customers.phone && <div className="muted">{project.customers.phone}</div>}
+                </div>
+                <div>
+                  <Link className="button secondary" href={`/admin/customers/${project.customers.id}`}>
+                    Edit client info
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <p className="muted">No client.</p>
+            )}
+          </div>
+
+          <div className="card stack">
+            <h2 style={{ marginTop: 0 }}>Gallery</h2>
+            {gallery ? (
+              <>
+                <p className="muted">
+                  {photoCount} photo{photoCount === 1 ? "" : "s"}
+                </p>
+                <div>
+                  <Link className="button secondary" href={`/admin/galleries/${gallery.id}`}>
+                    Open gallery
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <form action={openGallery}>
+                <input type="hidden" name="project_id" value={project.id} />
+                <button type="submit" className="secondary">Create gallery</button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <h2>Danger zone</h2>
+      <form action={remove}>
+        <ConfirmSubmit
+          message={`Delete "${project.title}"${photoCount ? ` and its ${photoCount} photos` : ""}? This can't be undone.`}
+        >
+          Delete project{photoCount ? ` and ${photoCount} photos` : ""}
+        </ConfirmSubmit>
+      </form>
+    </AppShell>
+  );
+}

@@ -4,7 +4,8 @@ import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Gallery, Invoice, Project } from "@/lib/types";
-import { addAddress, createProject, deleteCustomer, updateCustomer } from "../actions";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { addAddress, createProject, deleteAddress, deleteCustomer, updateAddress, updateCustomer } from "../actions";
 import { openGallery } from "../../galleries/actions";
 
 const money = (cents: number, currency = "usd") =>
@@ -86,8 +87,28 @@ export default async function CustomerProfilePage({
         <div className="card stack">
           <h2 style={{ marginTop: 0 }}>Property / project addresses</h2>
           {addresses?.length ? (
-            <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
-              {addresses.map((a) => <li key={a.id}>{a.address}</li>)}
+            <ul className="addr-list">
+              {addresses.map((a) => (
+                <li key={a.id} className="addr-item">
+                  <details>
+                    <summary>
+                      <span>{a.address}</span>
+                      <span className="addr-edit">Edit</span>
+                    </summary>
+                    <div className="addr-forms">
+                      <form action={updateAddress.bind(null, id, a.id)} className="row">
+                        <input name="address" defaultValue={a.address} required style={{ flex: 1 }} />
+                        <button type="submit">Save</button>
+                      </form>
+                      <form action={deleteAddress.bind(null, id, a.id)}>
+                        <ConfirmSubmit message={`Remove "${a.address}" from this client?`} className="link-danger">
+                          Remove address
+                        </ConfirmSubmit>
+                      </form>
+                    </div>
+                  </details>
+                </li>
+              ))}
             </ul>
           ) : (
             <p className="muted" style={{ margin: 0 }}>No addresses yet.</p>
@@ -102,13 +123,13 @@ export default async function CustomerProfilePage({
       <h2>Projects and assignments</h2>
       {projects?.length ? (
         <table>
-          <thead><tr><th>Project</th><th>Address</th><th>Status</th><th>Gallery</th><th>Created</th></tr></thead>
+          <thead><tr><th>Project</th><th>Address</th><th>Status</th><th>Gallery</th><th>Created</th><th></th></tr></thead>
           <tbody>
             {projects.map((p) => {
               const g = galleries?.find((x) => x.project_id === p.id);
               return (
                 <tr key={p.id}>
-                  <td>{p.title}</td>
+                  <td><Link href={`/admin/projects/${p.id}`}>{p.title}</Link></td>
                   <td>{p.property_address ?? "—"}</td>
                   <td><span className={`badge ${p.status}`}>{p.status}</span></td>
                   <td>
@@ -127,6 +148,7 @@ export default async function CustomerProfilePage({
                     )}
                   </td>
                   <td>{new Date(p.created_at).toLocaleDateString("en-US")}</td>
+                  <td><Link href={`/admin/projects/${p.id}`}>Edit</Link></td>
                 </tr>
               );
             })}
@@ -166,9 +188,11 @@ export default async function CustomerProfilePage({
 
       <h2>Danger zone</h2>
       <form action={remove}>
-        <button type="submit" className="secondary" style={{ color: "var(--danger)", borderColor: "var(--danger)" }}>
+        <ConfirmSubmit
+          message={`Delete ${customer.full_name}, all their projects, galleries and photos? This can't be undone.`}
+        >
           Delete client and all their projects
-        </button>
+        </ConfirmSubmit>
       </form>
     </AppShell>
   );

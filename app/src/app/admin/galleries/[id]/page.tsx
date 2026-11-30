@@ -78,6 +78,18 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           </p>
         </div>
         <div className="gl-badges">
+          <div className="row">
+            {gallery.projects && (
+              <Link className="button secondary" href={`/admin/projects/${gallery.projects.id}`}>
+                Edit project &amp; address
+              </Link>
+            )}
+            {gallery.customers && (
+              <Link className="button secondary" href={`/admin/customers/${gallery.customers.id}`}>
+                Edit client info
+              </Link>
+            )}
+          </div>
           <span className={`badge ${gallery.delivery_status}`}>{statusLabel(gallery.delivery_status)}</span>
           <span className="muted">
             {grid.length} photo{grid.length === 1 ? "" : "s"} · {formatBytes(totalBytes)} · {samples} sample

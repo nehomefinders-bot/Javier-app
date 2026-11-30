@@ -178,6 +178,18 @@ tbody tr:hover td { background: #f3f6fb; }
 
 .kv { display: grid; grid-template-columns: 140px 1fr; gap: 0.4rem 1rem; }
 
+.alert-ok { background: #e3f4e8; border-color: #bfe3c9; color: var(--ok); }
+button.link-danger { background: none; border: 0; box-shadow: none; color: var(--danger); padding: 6px 0; font-weight: 600; }
+
+/* Client addresses (editable list) */
+.addr-list { list-style: none; display: grid; gap: 6px; }
+.addr-item details { border: 1px solid #e3e9f2; border-radius: 10px; background: #fff; }
+.addr-item summary { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; cursor: pointer; list-style: none; font-size: 13.5px; }
+.addr-item summary::-webkit-details-marker { display: none; }
+.addr-edit { color: #173d8a; font-weight: 600; font-size: 12.5px; flex: none; }
+.addr-item details[open] .addr-edit { visibility: hidden; }
+.addr-forms { padding: 0 12px 10px; display: grid; gap: 4px; }
+
 /* ---------- Sign-in page ---------- */
 .auth-wrap { min-height: calc(100vh - 1.22in); display: grid; place-items: center; padding: 30px 16px; }
 .auth-card {

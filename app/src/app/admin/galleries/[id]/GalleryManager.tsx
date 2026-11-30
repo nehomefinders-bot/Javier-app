@@ -66,6 +66,10 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
   const [notice, setNotice] = useState<string | null>(null);
   const [samples, setSamples] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [lastClicked, setLastClicked] = useState<number | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const update = (key: string, patch: Partial<QueueItem>) =>
     setQueue((q) => q.map((it) => (it.key === key ? { ...it, ...patch } : it)));
@@ -174,6 +178,53 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
     }
   }
 
+  function toggleSelect(index: number, shift: boolean) {
+    const ids = visible.map((p) => p.id);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (shift && lastClicked !== null) {
+        // Shift-click selects everything between the last click and this one
+        const [a, b] = [Math.min(lastClicked, index), Math.max(lastClicked, index)];
+        for (let i = a; i <= b; i++) next.add(ids[i]);
+      } else if (next.has(ids[index])) next.delete(ids[index]);
+      else next.add(ids[index]);
+      return next;
+    });
+    setLastClicked(index);
+  }
+
+  function exitSelect() {
+    setSelectMode(false);
+    setSelected(new Set());
+    setLastClicked(null);
+  }
+
+  async function deleteSelected() {
+    const ids = visible.filter((p) => selected.has(p.id)).map((p) => p.id);
+    if (!ids.length) return;
+    if (!confirm(`Delete ${ids.length} photo${ids.length === 1 ? "" : "s"}? This removes them for good.`)) return;
+    setBulkBusy(true);
+    setNotice(null);
+    try {
+      const data = await jsonOrThrow(
+        await fetch(`/api/galleries/${galleryId}/photos/delete`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ids }),
+        }),
+      );
+      setRemoved((r) => ({ ...r, ...Object.fromEntries(ids.map((id) => [id, true])) }));
+      exitSelect();
+      setNotice(null);
+      if (data.deleted !== ids.length) setNotice(`Deleted ${data.deleted} of ${ids.length} photos.`);
+      router.refresh();
+    } catch (e) {
+      setNotice((e as Error).message);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   const done = queue.filter((q) => q.state === "done").length;
   const failed = queue.filter((q) => q.state === "error").length;
   const active = queue.filter((q) => q.state !== "done");
@@ -261,20 +312,75 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
         <h2>
           Photos <span className="muted">({visible.length})</span>
         </h2>
-        <span className="muted gl-hint">★ marks an invoice sample: it gets watermarked and shown on the invoice.</span>
+        {visible.length > 0 && !selectMode && (
+          <div className="row">
+            <span className="muted gl-hint">★ marks an invoice sample: it gets watermarked and shown on the invoice.</span>
+            <button type="button" className="secondary" onClick={() => setSelectMode(true)}>
+              Select photos
+            </button>
+          </div>
+        )}
       </div>
+
+      {selectMode && (
+        <div className="card gl-selectbar">
+          <strong>{selected.size} selected</strong>
+          <span className="muted gl-hint">Click photos to select. Shift-click selects a range.</span>
+          <div className="row">
+            <button
+              type="button"
+              className="secondary"
+              onClick={() =>
+                setSelected(selected.size === visible.length ? new Set() : new Set(visible.map((p) => p.id)))
+              }
+            >
+              {selected.size === visible.length ? "Unselect all" : `Select all (${visible.length})`}
+            </button>
+            <button type="button" className="danger" disabled={!selected.size || bulkBusy} onClick={deleteSelected}>
+              {bulkBusy ? "Deleting…" : `Delete selected${selected.size ? ` (${selected.size})` : ""}`}
+            </button>
+            <button type="button" className="secondary" onClick={exitSelect} disabled={bulkBusy}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
       {visible.length === 0 ? (
         <p className="muted">No photos yet. Drop the shoot&apos;s photos above.</p>
       ) : (
         <div className="gl-grid">
-          {visible.map((p) => {
+          {visible.map((p, index) => {
             const isSample = samples[p.id] ?? p.isSample;
+            const isSelected = selected.has(p.id);
+            const thumb = p.thumbUrl ? (
+              <img src={p.thumbUrl} alt={p.filename} loading="lazy" />
+            ) : (
+              <div className="gl-nothumb">No preview</div>
+            );
             return (
-              <figure key={p.id} className={`gl-photo${isSample ? " sample" : ""}`}>
-                <a href={`/api/files/${p.id}?v=original`} target="_blank" rel="noopener noreferrer" title="Open full size">
-                  {p.thumbUrl ? <img src={p.thumbUrl} alt={p.filename} loading="lazy" /> : <div className="gl-nothumb">No preview</div>}
-                </a>
+              <figure
+                key={p.id}
+                className={`gl-photo${isSample ? " sample" : ""}${selectMode ? " selecting" : ""}${isSelected ? " selected" : ""}`}
+              >
+                {selectMode ? (
+                  <button
+                    type="button"
+                    className="gl-pick"
+                    onClick={(e) => toggleSelect(index, e.shiftKey)}
+                    aria-pressed={isSelected}
+                    title={isSelected ? "Unselect" : "Select"}
+                  >
+                    {thumb}
+                    <span className="gl-check" aria-hidden="true">
+                      {isSelected ? "✓" : ""}
+                    </span>
+                  </button>
+                ) : (
+                  <a href={`/api/files/${p.id}?v=original`} target="_blank" rel="noopener noreferrer" title="Open full size">
+                    {thumb}
+                  </a>
+                )}
                 <button
                   type="button"
                   className={`gl-star${isSample ? " on" : ""}`}
