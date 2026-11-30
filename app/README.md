@@ -1,7 +1,12 @@
 # Javier Rosa Photography: business app
 
-The real app (Next.js + Supabase + Stripe). The static demo dashboard
-stays in `/src` and keeps deploying as `javier-dashboard-preview`.
+The real app (Next.js + Supabase + Stripe), deployed as the Vercel project
+`javier-dashboard-preview` (Root Directory: `app`).
+
+The static demo dashboard still lives in `/src` and is still served at the
+homepage: `scripts/copy-demo.mjs` copies it into `public/` on every build.
+Edit the demo in `/src`, not in `public/`. The real app is at `/login`,
+`/admin` and `/portal`.
 
 ## Who owns what
 
@@ -22,10 +27,9 @@ See `docs/HANDOFFS.md` for the six integration points.
    ```sql
    update public.profiles set role = 'admin' where email = 'javier@example.com';
    ```
-4. **Vercel.** Add a second project on the same GitHub repo:
-   - Root Directory: `app`
-   - Framework: Next.js
-   - Environment variables: copy every key from `.env.example`, for both Preview and Production.
+4. **Vercel** (project `javier-dashboard-preview`):
+   - Root Directory: `app`, Framework: Next.js
+   - Environment variables: every key from `.env.example`, for Preview and Production.
    - Each branch push gets its own preview URL. `main` deploys to production.
 
 ## Local dev
