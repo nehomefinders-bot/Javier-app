@@ -97,7 +97,7 @@ a:hover { text-decoration: underline; }
   text-decoration: none;
 }
 .nav .ico { width: 20px; display: grid; place-items: center; }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; margin-left: auto; box-shadow: 0 0 0 3px #3ddc8433; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #0a93b6; margin-left: auto; box-shadow: 0 0 0 3px #0a93b633; }
 .signout-box { border-top: 1px solid #60798b; padding: 12px 6px 0; font-size: 11px; color: #c9d6e5; display: grid; gap: 6px; word-break: break-all; }
 .signout-box button { background: transparent; border: 1px solid #60798b; color: #e9f1fb; border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 12px; cursor: pointer; width: 100%; }
 .signout-box button:hover { background: #ffffff14; }

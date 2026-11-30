@@ -60,9 +60,33 @@ alter table projects add constraint projects_appointment_fk foreign key (appoint
   watermarked previews only. Samples are the subset used in the invoice email.
 - Everyone serves files through `/api/files/{photoId}?v=preview`. Never sign URLs directly from UI code.
 
-## 6. Trips to Activity overview (Peter provides). WAITING ON P8
+## 6. Trips to Activity overview (Peter provides). READY (P8 built)
 
-Aileen needs: `getMonthlyMileage({ year })` returning `{ month: "2026-11", miles: number }[]`.
+Inside the app (server side, after the admin check):
+
+```ts
+import { getMonthlyMileage } from "@/lib/mileage/data";
+const months = await getMonthlyMileage({ year: 2026 }); // [{ month: "2026-01", miles: 0 }, ... 12 rows]
+```
+
+Over HTTP: `GET /api/mileage/monthly?year=2026` (signed-in admin, or header
+`x-internal-secret: $INTERNAL_API_SECRET`) returns
+`{ year, rate_per_mile, months: [{ month, miles }], total_miles, deduction }`.
+SQL: `select * from mileage_monthly` (view, admin RLS).
+
+### Mileage tracker notes (P8)
+
+- Page: `/admin/mileage` (sidebar "Mileage"). Tables in `supabase/migrations/0004_mileage.sql`.
+- Auto-log: every completed appointment with a street address becomes a trip
+  (home base -> shoot(s) -> home, chained per day), measured with driving distance.
+  Sources: the shoot calendar's iCal feed (set on the Mileage page), Peter's
+  `appointments` table once P6 exists (`status = 'completed'`, `address`, `starts_at`,
+  `ends_at`), and `POST /api/mileage/appointment-complete`
+  (`{ appointment_id, address, starts_at, ends_at?, title? }`, `x-internal-secret`).
+  P6 "mark complete" should call that endpoint (or `syncMileage()` from `@/lib/mileage/sync`).
+- Runs: daily Vercel cron (`app/vercel.json`, needs `CRON_SECRET`), on opening the page, and "Sync now".
+- Distances: Google Routes API when `GOOGLE_MAPS_API_KEY` is set; otherwise free US Census
+  geocoding + OpenStreetMap (OSRM) routing. Cached per address pair.
 
 ## Shared rules
 

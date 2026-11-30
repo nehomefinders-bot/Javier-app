@@ -5,7 +5,7 @@ export interface NavItem { key: string; label: string; svg: string; href: string
 
 // Sections that are real (database-backed) pages link to them; the rest
 // open that section of the dashboard.
-const LIVE: Record<string, string> = { clients: "/admin/customers" };
+const LIVE: Record<string, string> = { clients: "/admin/customers", mileage: "/admin/mileage" };
 
 const RAW = [
   {
@@ -32,6 +32,11 @@ const RAW = [
     "key": "appointments",
     "label": "Appointments",
     "svg": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>"
+  },
+  {
+    "key": "mileage",
+    "label": "Mileage",
+    "svg": "<path d=\"M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17\"/><path d=\"M4 17v2h3v-2M17 17v2h3v-2\"/><circle cx=\"8\" cy=\"14.5\" r=\".8\"/><circle cx=\"16\" cy=\"14.5\" r=\".8\"/><path d=\"M12 3v4M9.5 5.5 12 3l2.5 2.5\"/>"
   },
   {
     "key": "client-touches",

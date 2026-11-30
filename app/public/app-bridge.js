@@ -3,12 +3,15 @@
  * real app. Injected by scripts/copy-demo.mjs; the original in /src is not
  * changed.
  *  - Sidebar sections that have a real, database-backed page open it
- *    (Clients -> /admin/customers) and get a green "live" dot.
+ *    (Clients -> /admin/customers, Mileage -> /admin/mileage) and get a
+ *    teal "live" dot. A Mileage item is added under Appointments.
  *  - "/?s=<section>" opens that section (used by the real pages' sidebar).
  *  - Adds the signed-in email and a Sign out button to the sidebar.
  */
 (function () {
-  var LIVE = { clients: "/admin/customers" };
+  var LIVE = { clients: "/admin/customers", mileage: "/admin/mileage" };
+  var CAR_SVG =
+    '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><path d="M4 17v2h3v-2M17 17v2h3v-2"/><circle cx="8" cy="14.5" r=".8"/><circle cx="16" cy="14.5" r=".8"/><path d="M12 3v4M9.5 5.5 12 3l2.5 2.5"/></svg>';
 
   function ready(fn) {
     if (document.readyState !== "loading") fn();
@@ -16,6 +19,15 @@
   }
 
   ready(function () {
+    // Mileage tracker (P8) sits under Appointments in the sidebar
+    var appt = document.querySelector('.sidebar .nav button[data-k="appointments"]');
+    if (appt && !document.querySelector('.sidebar .nav button[data-k="mileage"]')) {
+      var mi = document.createElement("button");
+      mi.setAttribute("data-k", "mileage");
+      mi.innerHTML = '<span class="ico">' + CAR_SVG + "</span>Mileage";
+      appt.parentNode.insertBefore(mi, appt.nextSibling);
+    }
+
     // Live sections
     Object.keys(LIVE).forEach(function (key) {
       var btn = document.querySelector('.sidebar .nav button[data-k="' + key + '"]');
@@ -27,7 +39,7 @@
       var dot = document.createElement("span");
       dot.title = "Live data";
       dot.style.cssText =
-        "width:7px;height:7px;border-radius:50%;background:#3ddc84;margin-left:auto;box-shadow:0 0 0 3px #3ddc8433";
+        "width:7px;height:7px;border-radius:50%;background:#0a93b6;margin-left:auto;box-shadow:0 0 0 3px #0a93b633";
       btn.appendChild(dot);
     });
 
