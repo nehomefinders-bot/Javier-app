@@ -42,9 +42,14 @@ export function AppShell({
           </div>
           <nav className="nav">
             {NAV_ITEMS.map((item) => (
-              <Link key={item.key} href={item.href} className={item.key === active ? "active" : undefined}>
-                <span className="ico">
-                  <Icon svg={item.svg} />
+              <Link
+                key={item.key}
+                href={item.href}
+                className={item.key === active ? "active" : undefined}
+                {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                <span className="ico" aria-hidden="true">
+                  {item.svg ? <Icon svg={item.svg} /> : item.glyph}
                 </span>
                 {item.label}
                 {item.live && <span className="live-dot" title="Live data" />}

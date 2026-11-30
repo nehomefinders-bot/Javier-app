@@ -1,11 +1,25 @@
 // Generated from the demo dashboard sidebar (src/index.html) so the real
 // app pages use exactly the same navigation and icons.
 
-export interface NavItem { key: string; label: string; svg: string; href: string; live?: boolean }
+export interface NavItem {
+  key: string;
+  label: string;
+  /** SVG inner markup, or empty when the dashboard uses a text glyph */
+  svg: string;
+  /** Text icon used by some dashboard items (e.g. "▤" for document shortcuts) */
+  glyph?: string;
+  href: string;
+  live?: boolean;
+  external?: boolean;
+}
 
 // Sections that are real (database-backed) pages link to them; the rest
 // open that section of the dashboard.
-const LIVE: Record<string, string> = { clients: "/admin/customers", mileage: "/admin/mileage" };
+const LIVE: Record<string, string> = {
+  clients: "/admin/customers",
+  mileage: "/admin/mileage",
+  settings: "/admin/settings",
+};
 
 const RAW = [
   {
@@ -80,12 +94,42 @@ const RAW = [
   }
 ] as const;
 
-export const NAV_ITEMS: NavItem[] = RAW.map((i) => ({
+// Items in the dashboard sidebar that use text glyphs or links instead of
+// SVG icons. They go right after "Business Documents", as in the dashboard.
+const EXTRA_AFTER_DOCS: NavItem[] = [
+  { key: "sop", label: "SOP", svg: "", glyph: "▤", href: "/?s=sop" },
+  { key: "pricing-sheets", label: "Pricing Sheets", svg: "", glyph: "▤", href: "/?s=pricing-sheets" },
+  { key: "contracts", label: "Contracts", svg: "", glyph: "▤", href: "/?s=contracts" },
+  { key: "demo-proof", label: "Demo proof", svg: "", glyph: "▷", href: "/?s=demo-proof" },
+  { key: "zillow", label: "Zillow — homepage", svg: "", glyph: "↗", href: "https://www.zillow.com/", external: true },
+];
+
+const SETTINGS_SVG =
+  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
+
+export const SETTINGS_ITEM: NavItem = {
+  key: "settings",
+  label: "Settings",
+  svg: SETTINGS_SVG,
+  href: LIVE.settings,
+  live: true,
+};
+
+const BASE: NavItem[] = RAW.map((i) => ({
   key: i.key,
   label: i.label,
   svg: i.svg,
   href: LIVE[i.key] ?? (i.key === "dashboard" ? "/" : `/?s=${i.key}`),
   live: i.key in LIVE,
 }));
+
+const docsIndex = BASE.findIndex((i) => i.key === "docs");
+
+export const NAV_ITEMS: NavItem[] = [
+  ...BASE.slice(0, docsIndex + 1),
+  ...EXTRA_AFTER_DOCS,
+  ...BASE.slice(docsIndex + 1),
+  SETTINGS_ITEM,
+];
 
 export const CAMERA_SVG = "<path d=\"M3 8h4l2-3h6l2 3h4v12H3z\"/><circle cx=\"12\" cy=\"13.5\" r=\"4\"/>";

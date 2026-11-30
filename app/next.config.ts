@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Business logo uploads (Settings) go through a server action; logos are
+    // capped at 2.5 MB, so allow a little more than that for the form body.
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   async rewrites() {
     return {
       // The static demo dashboard (copied from /src into public/) stays at

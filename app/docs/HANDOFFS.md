@@ -105,3 +105,18 @@ grant select, insert, update, delete on public.<table> to authenticated, service
 ```
 
 Without it, queries fail with "permission denied for table".
+
+## Business Profile (Aileen). READY
+
+Settings > Business Profile (`/admin/settings`) stores the business name, legal
+name, email, phone, website, logo, address and authorized representative in
+`public.business_profile` (one row). Read it on the server with:
+
+```ts
+import { getBusinessProfile, addressLines } from "@/lib/business-profile";
+const profile = await getBusinessProfile(); // profile.logo_url, profile.email, ...
+```
+
+The logo is in the public `branding` bucket, so `logo_url` works in emails.
+Use it for any email or document that needs the business details (e.g. booking
+confirmations).

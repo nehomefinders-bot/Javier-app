@@ -4,12 +4,15 @@
  * changed.
  *  - Sidebar sections that have a real, database-backed page open it
  *    (Clients -> /admin/customers, Mileage -> /admin/mileage) and get a
- *    teal "live" dot. A Mileage item is added under Appointments.
+ *    teal "live" dot. A Mileage item is added under Appointments, and a
+ *    Settings item (business profile) at the bottom of the menu.
  *  - "/?s=<section>" opens that section (used by the real pages' sidebar).
  *  - Adds the signed-in email and a Sign out button to the sidebar.
  */
 (function () {
-  var LIVE = { clients: "/admin/customers", mileage: "/admin/mileage" };
+  var LIVE = { clients: "/admin/customers", mileage: "/admin/mileage", settings: "/admin/settings" };
+  var GEAR_SVG =
+    '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var CAR_SVG =
     '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><path d="M4 17v2h3v-2M17 17v2h3v-2"/><circle cx="8" cy="14.5" r=".8"/><circle cx="16" cy="14.5" r=".8"/><path d="M12 3v4M9.5 5.5 12 3l2.5 2.5"/></svg>';
 
@@ -28,6 +31,15 @@
       appt.parentNode.insertBefore(mi, appt.nextSibling);
     }
 
+    // Settings (business profile) at the bottom of the menu
+    var nav = document.querySelector(".sidebar .nav");
+    if (nav && !nav.querySelector('button[data-k="settings"]')) {
+      var st = document.createElement("button");
+      st.setAttribute("data-k", "settings");
+      st.innerHTML = '<span class="ico">' + GEAR_SVG + "</span>Settings";
+      nav.appendChild(st);
+    }
+
     // Live sections
     Object.keys(LIVE).forEach(function (key) {
       var btn = document.querySelector('.sidebar .nav button[data-k="' + key + '"]');
@@ -43,10 +55,15 @@
       btn.appendChild(dot);
     });
 
-    // Open a section from ?s=
+    // Open a section from ?s= by pressing that sidebar button, so items with
+    // their own handlers (SOP, Contracts, Demo proof...) work too.
     var s = new URLSearchParams(window.location.search).get("s");
-    if (s && typeof window.go === "function" && !LIVE[s]) {
-      try { window.go(s); } catch { /* unknown section: stay on dashboard */ }
+    if (s && !LIVE[s]) {
+      var target = document.querySelector('.sidebar .nav button[data-k="' + s.replace(/[^a-z0-9-]/gi, "") + '"]');
+      try {
+        if (target) target.click();
+        else if (typeof window.go === "function") window.go(s);
+      } catch { /* unknown section: stay on dashboard */ }
     }
 
     // Sign out
