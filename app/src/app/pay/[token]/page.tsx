@@ -19,7 +19,14 @@ async function payNow(token: string) {
   try {
     url = await checkoutUrlForToken(token, origin);
   } catch (e) {
-    redirect(`/pay/${token}?error=${encodeURIComponent((e as Error).message)}`);
+    const err = e as Error & { type?: string; code?: string; statusCode?: number };
+    console.error("pay: checkout failed", { type: err.type, code: err.code, status: err.statusCode, message: err.message });
+    // Stripe auth/config problems shouldn't show raw API text to clients
+    const msg =
+      err.type === "StripeAuthenticationError" || err.type === "StripePermissionError"
+        ? "Online payment isn't available right now. Please contact us."
+        : err.message;
+    redirect(`/pay/${token}?error=${encodeURIComponent(msg)}`);
   }
   redirect(url);
 }
