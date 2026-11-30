@@ -131,3 +131,11 @@ confirmations).
 - **Watermark (P7, Peter):** make a watermarked preview for each uploaded
   photo, write it to `storagePaths.preview(...)` and set `photos.preview_path`.
   Locked galleries show customers only `preview_path` files.
+
+## Invoices and Stripe (A6, Aileen). READY
+
+- Admin: `/admin/invoices`, `/admin/invoices/{id}`. Client pay page: `/pay/{pay_token}` (no login).
+- Full payment only. Paid in full (Stripe webhook or "Mark paid") -> invoice
+  `paid`, project `paid`, gallery `released` (photos unlock).
+- Handoff 4 (Services -> Invoice): once `services` exists, the invoice editor
+  can prefill a line from the project's service price.

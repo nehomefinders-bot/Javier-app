@@ -174,7 +174,7 @@ export default async function CustomerProfilePage({
           <tbody>
             {invoices.map((i) => (
               <tr key={i.id}>
-                <td>{i.number}</td>
+                <td><Link href={`/admin/invoices/${i.id}`}>{i.number}</Link></td>
                 <td>{money(i.amount_cents, i.currency)}</td>
                 <td><span className={`badge ${i.status}`}>{i.status.replace("_", " ")}</span></td>
                 <td>{i.due_date ?? "—"}</td>

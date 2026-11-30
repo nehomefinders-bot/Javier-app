@@ -1,0 +1,51 @@
+/* A6 Invoices */
+.inv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.inv-stats .card { display: grid; gap: 2px; align-content: start; }
+.inv-stats strong { font: 26px Georgia, serif; color: #091c36; }
+.inv-stats .inv-new { gap: 8px; }
+.inv-red { color: var(--danger) !important; }
+.inv-green { color: var(--ok) !important; }
+.badge.overdue { background: #fdecea; color: var(--danger); }
+.badge.draft { background: #eef1f6; color: #3e536b; }
+.badge.void { background: #eceae4; color: #6b6b70; text-decoration: line-through; }
+.badge.failed { background: #fdecea; color: var(--danger); }
+
+.inv-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.inv-filters a { padding: 6px 13px; border-radius: 999px; background: #ffffffb0; border: 1px solid #fff; color: #173756; font-size: 13px; font-weight: 600; }
+.inv-filters a.on, .inv-filters a:hover { background: linear-gradient(115deg, #3a7be0, #173d8a); color: #fff; text-decoration: none; }
+
+.inv-status { display: grid; justify-items: end; gap: 6px; }
+.inv-status strong { font: 30px Georgia, serif; color: #091c36; }
+.inv-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.inv-h { margin: 0 !important; font-size: 18px !important; }
+
+.inv-editor { display: grid; gap: 14px; }
+.inv-meta { display: grid; grid-template-columns: 1fr 180px; gap: 14px; }
+.inv-meta input { width: 100%; }
+table.inv-items { box-shadow: none; border: 1px solid #e3e9f2; }
+.inv-items td { padding: 6px 8px; vertical-align: middle; }
+.inv-items input { width: 100%; padding: 8px 10px; }
+.inv-items input.qty { width: 70px; text-align: right; }
+.inv-items input.price { width: 110px; text-align: right; }
+.inv-items .num { text-align: right; }
+.inv-items .amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inv-items tfoot td { background: #f6f8fc; font-size: 14.5px; padding: 10px 8px; }
+.inv-items input:disabled, .inv-editor textarea:disabled, .inv-meta input:disabled { background: #f6f8fc; color: var(--ink); border-color: #e3e9f2; }
+.inv-notes textarea { width: 100%; }
+.inv-save { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+
+.copylink { display: flex; gap: 8px; }
+.copylink input { flex: 1; font-size: 12.5px; min-width: 0; }
+
+.inv-payments { list-style: none; display: grid; gap: 8px; font-size: 13px; }
+.inv-payments li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #eef1f6; padding-bottom: 8px; }
+.inv-pay-right { display: grid; justify-items: end; gap: 2px; }
+
+@media (max-width: 1100px) {
+  .inv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inv-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .inv-stats { grid-template-columns: 1fr; }
+  .inv-meta { grid-template-columns: 1fr; }
+}

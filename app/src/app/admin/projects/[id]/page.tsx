@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { PROJECT_STATUSES } from "@/lib/types";
 import { openGallery } from "../../galleries/actions";
 import { deleteProject, updateProject } from "../actions";
+import { newInvoice } from "../../invoices/actions";
+import { formatMoney } from "@/lib/invoices";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit project – Javier Rosa Photography" };
@@ -53,6 +55,12 @@ export default async function ProjectPage({
   const { data: addresses } = project.customers
     ? await supabase.from("customer_addresses").select("address").eq("customer_id", project.customers.id).order("created_at")
     : { data: [] };
+
+  const { data: invoices } = await supabase
+    .from("invoices")
+    .select("id, number, amount_cents, currency, status")
+    .eq("project_id", project.id)
+    .order("created_at", { ascending: false });
 
   let photoCount = 0;
   if (gallery) {
@@ -163,6 +171,28 @@ export default async function ProjectPage({
             )}
           </div>
         </div>
+      </div>
+
+      <h2>Invoices</h2>
+      <div className="card stack">
+        {invoices?.length ? (
+          <ul className="addr-list">
+            {invoices.map((i) => (
+              <li key={i.id} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <Link href={`/admin/invoices/${i.id}`}>{i.number}</Link>
+                <span>
+                  {formatMoney(i.amount_cents, i.currency)} <span className={`badge ${i.status}`}>{i.status}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">No invoices yet.</p>
+        )}
+        <form action={newInvoice}>
+          <input type="hidden" name="project_id" value={project.id} />
+          <button type="submit" className="secondary">Create invoice</button>
+        </form>
       </div>
 
       <h2>Danger zone</h2>

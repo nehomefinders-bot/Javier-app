@@ -18,6 +18,7 @@ export interface NavItem {
 const LIVE: Record<string, string> = {
   clients: "/admin/customers",
   photos: "/admin/galleries",
+  invoices: "/admin/invoices",
   mileage: "/admin/mileage",
   settings: "/admin/settings",
 };
@@ -124,10 +125,21 @@ const BASE: NavItem[] = RAW.map((i) => ({
   live: i.key in LIVE,
 }));
 
+export const INVOICES_ITEM: NavItem = {
+  key: "invoices",
+  label: "Invoices",
+  svg: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  href: LIVE.invoices,
+  live: true,
+};
+
 const docsIndex = BASE.findIndex((i) => i.key === "docs");
+const clientsIndex = BASE.findIndex((i) => i.key === "clients");
 
 export const NAV_ITEMS: NavItem[] = [
-  ...BASE.slice(0, docsIndex + 1),
+  ...BASE.slice(0, clientsIndex + 1),
+  INVOICES_ITEM,
+  ...BASE.slice(clientsIndex + 1, docsIndex + 1),
   ...EXTRA_AFTER_DOCS,
   ...BASE.slice(docsIndex + 1),
   SETTINGS_ITEM,

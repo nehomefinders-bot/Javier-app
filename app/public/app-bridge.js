@@ -13,6 +13,7 @@
   var LIVE = {
     clients: "/admin/customers",
     photos: "/admin/galleries",
+    invoices: "/admin/invoices",
     mileage: "/admin/mileage",
     settings: "/admin/settings",
   };
@@ -34,6 +35,16 @@
       mi.setAttribute("data-k", "mileage");
       mi.innerHTML = '<span class="ico">' + CAR_SVG + "</span>Mileage";
       appt.parentNode.insertBefore(mi, appt.nextSibling);
+    }
+
+    // Invoices (A6) sits under Clients
+    var clientsBtn = document.querySelector('.sidebar .nav button[data-k="clients"]');
+    if (clientsBtn && !document.querySelector('.sidebar .nav button[data-k="invoices"]')) {
+      var inv = document.createElement("button");
+      inv.setAttribute("data-k", "invoices");
+      inv.innerHTML =
+        '<span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span>Invoices';
+      clientsBtn.parentNode.insertBefore(inv, clientsBtn.nextSibling);
     }
 
     // Settings (business profile) at the bottom of the menu
