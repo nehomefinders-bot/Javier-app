@@ -23,8 +23,16 @@ export async function getSession(): Promise<Session | null> {
     .eq("id", user.id)
     .single<Profile>();
 
-  if (!profile) return null;
-  return { userId: user.id, email: user.email ?? profile.email, profile };
+  // Signed in but no profile row (should not happen; the signup trigger
+  // makes one). Treat as a customer with no records rather than signed out,
+  // so the app never loops between /login and the dashboard.
+  const safeProfile: Profile = profile ?? {
+    id: user.id,
+    email: user.email ?? "",
+    role: "customer",
+    customer_id: null,
+  };
+  return { userId: user.id, email: user.email ?? safeProfile.email, profile: safeProfile };
 }
 
 export function isAdmin(session: Session | null): boolean {

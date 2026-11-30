@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer } from "@/lib/types";
@@ -8,7 +9,7 @@ export default async function CustomersPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireAdmin();
   const { q = "" } = await searchParams;
   const supabase = await createClient();
 
@@ -26,13 +27,13 @@ export default async function CustomersPage({
   const { data: customers } = await query.returns<(Customer & { projects: { count: number }[] })[]>();
 
   return (
-    <>
-      <div className="page-header">
+    <AppShell active="clients" email={session.email}>
+      <div className="hero">
         <div>
-          <h1>Customers</h1>
+          <h1>Clients</h1>
           <p className="muted">{customers?.length ?? 0} shown</p>
         </div>
-        <Link href="/admin/customers/new" className="button">New customer</Link>
+        <Link href="/admin/customers/new" className="button">+ New client</Link>
       </div>
 
       <form className="row" style={{ marginBottom: "1rem" }}>
@@ -60,6 +61,6 @@ export default async function CustomersPage({
           </tbody>
         </table>
       )}
-    </>
+    </AppShell>
   );
 }

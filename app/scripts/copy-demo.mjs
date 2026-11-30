@@ -1,7 +1,7 @@
 // Copies the static demo dashboard (/src) into public/ so the Next.js app
 // serves it at "/" and "/ad-tracker/". /src stays the source of truth for
 // the demo; edit files there, not in public/.
-import { cpSync, existsSync, rmSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, rmSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,4 +20,10 @@ for (const entry of readdirSync(demoDir)) {
   rmSync(target, { recursive: true, force: true });
   cpSync(join(demoDir, entry), target, { recursive: true });
 }
-console.log("copy-demo: demo copied into public/");
+// Hook the dashboard up to the real app (sidebar links, sign out).
+const indexPath = join(publicDir, "index.html");
+const html = readFileSync(indexPath, "utf8");
+if (!html.includes("/app-bridge.js")) {
+  writeFileSync(indexPath, html.replace("</body>", '<script src="/app-bridge.js" defer></script></body>'));
+}
+console.log("copy-demo: demo copied into public/ and connected to the app");

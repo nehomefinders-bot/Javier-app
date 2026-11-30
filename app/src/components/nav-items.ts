@@ -1,0 +1,86 @@
+// Generated from the demo dashboard sidebar (src/index.html) so the real
+// app pages use exactly the same navigation and icons.
+
+export interface NavItem { key: string; label: string; svg: string; href: string; live?: boolean }
+
+// Sections that are real (database-backed) pages link to them; the rest
+// open that section of the dashboard.
+const LIVE: Record<string, string> = { clients: "/admin/customers" };
+
+const RAW = [
+  {
+    "key": "dashboard",
+    "label": "Dashboard",
+    "svg": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>"
+  },
+  {
+    "key": "marketing",
+    "label": "Marketing",
+    "svg": "<path d=\"M3 10v4h4l8 5V5L7 10z\"/><path d=\"M19 9a4 4 0 0 1 0 6\"/>"
+  },
+  {
+    "key": "photos",
+    "label": "Photos",
+    "svg": "<path d=\"M3 8h4l2-3h6l2 3h4v12H3z\"/><circle cx=\"12\" cy=\"13.5\" r=\"4\"/>"
+  },
+  {
+    "key": "clients",
+    "label": "Clients",
+    "svg": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6\"/>"
+  },
+  {
+    "key": "appointments",
+    "label": "Appointments",
+    "svg": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>"
+  },
+  {
+    "key": "client-touches",
+    "label": "Client Touches",
+    "svg": "<path d=\"M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z\"/><circle cx=\"12\" cy=\"11\" r=\"2.5\"/>"
+  },
+  {
+    "key": "docs",
+    "label": "Business Documents",
+    "svg": "<path d=\"M3 6h6l2 2h10v11H3z\"/>"
+  },
+  {
+    "key": "storage",
+    "label": "Storage",
+    "svg": "<rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M5 13l2-8h10l2 8M7 16.5h.01M11 16.5h.01\"/>"
+  },
+  {
+    "key": "insurance",
+    "label": "Insurance",
+    "svg": "<path d=\"M3 12a9 9 0 0 1 18 0z\"/><path d=\"M12 12v7a2 2 0 0 0 4 0\"/>"
+  },
+  {
+    "key": "payroll",
+    "label": "Payroll",
+    "svg": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6\"/>"
+  },
+  {
+    "key": "finance",
+    "label": "Finance",
+    "svg": "<path d=\"M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6\"/>"
+  },
+  {
+    "key": "quickbooks",
+    "label": "QuickBooks",
+    "svg": "<path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"/><path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"/><path d=\"M8 7h8M8 11h8\"/>"
+  },
+  {
+    "key": "tax",
+    "label": "Tax",
+    "svg": "<path d=\"M6 2h9l5 5v15H6z\"/><path d=\"M14 2v6h6M9 13h6M9 17h6\"/>"
+  }
+] as const;
+
+export const NAV_ITEMS: NavItem[] = RAW.map((i) => ({
+  key: i.key,
+  label: i.label,
+  svg: i.svg,
+  href: LIVE[i.key] ?? (i.key === "dashboard" ? "/" : `/?s=${i.key}`),
+  live: i.key in LIVE,
+}));
+
+export const CAMERA_SVG = "<path d=\"M3 8h4l2-3h6l2 3h4v12H3z\"/><circle cx=\"12\" cy=\"13.5\" r=\"4\"/>";

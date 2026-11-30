@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createCustomer } from "../actions";
 
@@ -7,14 +8,14 @@ export default async function NewCustomerPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireAdmin();
   const { error } = await searchParams;
 
   return (
-    <>
-      <div className="page-header">
-        <h1>New customer</h1>
-        <Link href="/admin/customers">Back to customers</Link>
+    <AppShell active="clients" email={session.email}>
+      <div className="hero">
+        <h1>New client</h1>
+        <Link href="/admin/customers">← Back to clients</Link>
       </div>
       {error && <p className="alert alert-error">{error}</p>}
       <form action={createCustomer} className="card stack" style={{ maxWidth: 520 }}>
@@ -22,8 +23,8 @@ export default async function NewCustomerPage({
         <label>Email<input name="email" type="email" required /></label>
         <label>Phone<input name="phone" type="tel" /></label>
         <label>Notes<textarea name="notes" /></label>
-        <div><button type="submit">Save customer</button></div>
+        <div><button type="submit">Save client</button></div>
       </form>
-    </>
+    </AppShell>
   );
 }

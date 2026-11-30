@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Refreshes the auth session cookie and guards /admin and /portal. */
+/** The dashboard design (copied from /src) is admin-only. */
+const isDashboardPath = (path: string) =>
+  path === "/" || path === "/index.html" || path.startsWith("/ad-tracker");
+
+/** Refreshes the auth session cookie and guards private pages. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -29,16 +33,38 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isProtected = path.startsWith("/admin") || path.startsWith("/portal");
+  const dashboard = isDashboardPath(path);
+  const isProtected = dashboard || path.startsWith("/admin") || path.startsWith("/portal");
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", path);
+    url.search = "";
+    if (path !== "/") url.searchParams.set("next", path);
     return NextResponse.redirect(url);
   }
 
-  // Role checks (admin vs customer) happen in the layouts via
-  // requireAdmin()/requireCustomer(); middleware only checks sign-in.
+  if (user && path === "/login") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  // The dashboard is for the photographer (admin). Customers go to their portal.
+  if (user && dashboard) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profile?.role !== "admin") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/portal";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
+
   return response;
 }

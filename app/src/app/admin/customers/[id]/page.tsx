@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Gallery, Invoice, Project } from "@/lib/types";
@@ -15,7 +16,7 @@ export default async function CustomerProfilePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireAdmin();
   const { id } = await params;
   const { error, saved } = await searchParams;
   const supabase = await createClient();
@@ -56,16 +57,16 @@ export default async function CustomerProfilePage({
   const remove = deleteCustomer.bind(null, id);
 
   return (
-    <>
-      <div className="page-header">
+    <AppShell active="clients" email={session.email}>
+      <div className="hero">
         <div>
           <h1>{customer.full_name}</h1>
           <p className="muted">
-            Customer since {new Date(customer.created_at).toLocaleDateString("en-US")} ·{" "}
+            Client since {new Date(customer.created_at).toLocaleDateString("en-US")} ·{" "}
             {login?.length ? "Has portal login" : "No portal login yet"}
           </p>
         </div>
-        <Link href="/admin/customers">Back to customers</Link>
+        <Link href="/admin/customers">← Back to clients</Link>
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}
@@ -157,9 +158,9 @@ export default async function CustomerProfilePage({
       <h2>Danger zone</h2>
       <form action={remove}>
         <button type="submit" className="secondary" style={{ color: "var(--danger)", borderColor: "var(--danger)" }}>
-          Delete customer and all their projects
+          Delete client and all their projects
         </button>
       </form>
-    </>
+    </AppShell>
   );
 }
