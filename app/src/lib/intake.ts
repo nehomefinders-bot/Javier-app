@@ -4,6 +4,7 @@ import { z } from "zod";
 import { matchOrCreateCustomer } from "@/lib/customers";
 import { estimateMany, type AddonRule, type Estimate, type ServiceRule } from "@/lib/job-time";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createRequestFromIntake } from "@/lib/calendar/appointments";
 
 /**
  * Client intake form (public, no login).
@@ -184,6 +185,20 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
     answers: { ...answers, services: serviceNames, address },
     estimated_minutes: estimate.minutes,
     ip_hash: ipHash,
+  });
+
+  // Calendar sync (Peter, P5): a preferred date becomes a "REQUEST" all-day
+  // event on the connected Google Calendar (TEMP: New England Home Finders'
+  // calendar). Never throws, so the form can't fail because of the calendar.
+  await createRequestFromIntake({
+    customer_id,
+    project_id,
+    service_id: chosenServices[0].id,
+    service_name: serviceNames.join(" + "),
+    people,
+    event_date: input.event_date,
+    address,
+    estimated_minutes: estimate.minutes,
   });
 
   return { estimate, serviceName: serviceNames.join(" + "), firstName: input.name.split(/\s+/)[0] };

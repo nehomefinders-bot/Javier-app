@@ -1,0 +1,31 @@
+/* Appointments + calendar sync. Teal #0A93B6 accents; no green (brand rule). */
+.ap { --teal: #0a93b6; }
+.ap-temp {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  background: #fff4e0; color: #8a5300; border: 1px solid #f0c97a; font-size: 12.5px; font-weight: 600;
+}
+.ap-temp b { background: #8a5300; color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 11px; letter-spacing: 0.08em; }
+.ap-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.ap-head h1 { margin: 0; }
+.ap-conn { display: grid; gap: 6px; }
+.ap-conn dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+.ap-conn dt { color: var(--muted); }
+.ap-conn dd { margin: 0; word-break: break-all; }
+.ap-chip { display: inline-block; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; background: #e7edf5; color: #173756; }
+.ap-chip.teal { background: #dff3f8; color: #07708b; }
+.ap-chip.warn { background: #fff4e0; color: #8a5300; }
+.ap-chip.err { background: #fde6e8; color: #a3202b; }
+.ap-chip.muted { background: #eef1f5; color: #6b7a90; }
+.ap-list { display: grid; gap: 10px; }
+.ap-item { display: grid; grid-template-columns: 120px 1fr auto; gap: 14px; align-items: start; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e3e9f1; }
+.ap-item.cancelled { opacity: 0.6; }
+.ap-item.cancelled .ap-title { text-decoration: line-through; }
+.ap-when { font-weight: 700; color: #091c36; font-size: 13px; }
+.ap-when span { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.ap-title { font-weight: 700; color: #091c36; }
+.ap-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 4px; align-items: center; }
+.ap-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ap-actions button { padding: 6px 12px; font-size: 12.5px; }
+.ap-section { margin: 18px 0 8px; display: flex; align-items: baseline; gap: 10px; }
+.ap-section h2 { margin: 0; font-size: 17px; }
+@media (max-width: 720px) { .ap-item { grid-template-columns: 1fr; } .ap-actions { justify-content: flex-start; } }

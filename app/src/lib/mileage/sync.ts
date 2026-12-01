@@ -12,8 +12,10 @@ import type { CompletedAppointment, SyncSummary } from "./types";
  *
  * Appointment sources (any that are available are merged):
  *  1. "calendar"    - the shoot calendar's iCal feed (Settings > calendar feed URL).
- *  2. "appointment" - Peter's appointments table (P6), once it exists:
- *                     rows with status 'completed' and an address.
+ *  2. "appointment" - the appointments table (P6): completed appointments, and
+ *                     confirmed ones that are already over, with an address.
+ *                     It includes events synced from the connected Google
+ *                     Calendar (TEMP: New England Home Finders' calendar).
  *  3. "webhook"     - POST /api/mileage/appointment-complete (P6 "mark complete",
  *                     a GoHighLevel workflow webhook, or any other system).
  *
@@ -47,10 +49,12 @@ async function fromAppointmentsTable(since: Date, now: Date): Promise<CompletedA
   const db = createAdminClient();
   const { data, error } = await db
     .from("appointments")
-    .select("id, service_name, starts_at, ends_at, address, status")
+    .select("id, title, service_name, starts_at, ends_at, address, status, all_day")
     .gte("ends_at", since.toISOString())
     .lte("ends_at", now.toISOString())
-    .in("status", ["completed", "complete", "done", "shot"])
+    // completed, or confirmed and already over (synced Google Calendar events)
+    .in("status", ["completed", "scheduled"])
+    .eq("all_day", false)
     .limit(500);
   if (error) return null; // P6 not built yet (table or columns missing)
   return (data ?? [])
@@ -58,7 +62,7 @@ async function fromAppointmentsTable(since: Date, now: Date): Promise<CompletedA
     .map((a) => ({
       source: "appointment" as const,
       ref: String(a.id),
-      title: a.service_name ?? "Appointment",
+      title: a.title ?? a.service_name ?? "Appointment",
       address: String(a.address),
       starts_at: new Date(a.starts_at).toISOString(),
       ends_at: new Date(a.ends_at ?? a.starts_at).toISOString(),
@@ -83,7 +87,7 @@ async function fromWebhookTrips(since: Date): Promise<CompletedAppointment[]> {
   }));
 }
 
-export async function syncMileage(opts: { trigger: string; extra?: CompletedAppointment[] } = { trigger: "manual" }) {
+export async function syncMileage(opts: { trigger: string; extra?: CompletedAppointment[]; skipCalendar?: boolean } = { trigger: "manual" }) {
   const settings = await getSettings();
   const db = createAdminClient();
   const now = new Date();
@@ -105,13 +109,28 @@ export async function syncMileage(opts: { trigger: string; extra?: CompletedAppo
   }
 
   const appts: CompletedAppointment[] = [...(opts.extra ?? [])];
-  if (settings.calendar_ics_url) {
+  const { getCalendarConfig } = await import("@/lib/calendar/config");
+  const calendarConnected = getCalendarConfig().mode !== "off";
+  // The mileage-only feed is used only when no shared calendar is connected
+  // (otherwise the same events would arrive twice).
+  if (settings.calendar_ics_url && !calendarConnected) {
     try {
       appts.push(...(await fromCalendar(settings.calendar_ics_url, settings.timezone, since, now)));
       summary.sources.push("calendar");
     } catch (e) {
       summary.errors.push(`Calendar feed: ${(e as Error).message}`);
     }
+  }
+  // Bring in the latest from the connected Google Calendar first (TEMP: the
+  // New England Home Finders calendar; see lib/calendar/config.ts)
+  try {
+    if (calendarConnected && !opts.skipCalendar) {
+      const { syncCalendar } = await import("@/lib/calendar/sync");
+      const cal = await syncCalendar({ trigger: `mileage:${opts.trigger}` });
+      summary.errors.push(...cal.errors.map((e) => `Calendar: ${e}`));
+    }
+  } catch (e) {
+    summary.errors.push(`Calendar: ${(e as Error).message}`);
   }
   const table = await fromAppointmentsTable(since, now);
   if (table) {

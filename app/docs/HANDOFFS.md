@@ -25,15 +25,21 @@ Over HTTP: `POST /api/customers/match-or-create` with header
 - Always creates a new project with status `booked`.
 - Returns `422` with field errors for bad input.
 
-## 2. Appointments to Dashboard (Peter provides). WAITING ON P6
+## 2. Appointments to Dashboard (Peter provides). READY (appointments table + calendar sync)
 
 Aileen needs: `getUpcomingAppointments({ from, to, customerId? })` returning
 `{ id, project_id, customer_id, service_name, starts_at, ends_at, address, status }[]`.
 Used on the dashboard and in the customer profile's "Appointment history" section.
 
+Built: `getUpcomingAppointments` in `src/lib/calendar/appointments.ts` (server-only).
+`status` is one of `requested | scheduled | completed | cancelled` (cancelled is
+left out of that list). Table `appointments` (migration 0008); customers can read
+their own rows through RLS (`appointments_own`).
+
 ## 3. Job complete to Upload queue (Peter writes, Aileen reads). CONTRACT SET
 
-When Peter marks an appointment complete, he updates the linked project:
+When Peter marks an appointment complete, he updates the linked project
+(built: Appointments page > "Mark complete", only moves projects still in `booked`):
 
 ```sql
 update projects set status = 'shot', ready_for_upload = true where id = :project_id;
@@ -165,3 +171,48 @@ confirmations).
   Studio Session, Real Estate, Commercial Video (0015). New category `wedding`.
 - Wedding fields saved in `projects.property_details`: `partner_name`,
   `event_date`, `venue`, `guest_count`. Use `event_date` for the booking calendar.
+
+
+## Google Calendar sync (Peter, P5/P6). READY IN CODE, TEMP CALENDAR, NEEDS JACKIE'S SETUP
+
+**TEMP:** the app syncs with a calendar in New England Home Finders' Google account
+(nehomefinders@gmail.com) until Javier's own Google account is ready. The UI shows a
+"TEMP – using New England Home Finders calendar; will switch to Javier's own Google
+account" badge on Appointments and Mileage.
+
+**One place to switch (env vars only, no code change):**
+
+| Env var | TEMP value | Later |
+|---|---|---|
+| `GOOGLE_CALENDAR_ID` | id of the "Javier Bookings (TEMP)" calendar in nehomefinders@gmail.com | Javier's calendar id |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | service account key; calendar shared with its email ("Make changes to events") | same key, Javier shares his calendar with the same email |
+| `GOOGLE_CALENDAR_ICS_URL` | optional read-only fallback (secret iCal address) | Javier's |
+| `CALENDAR_ACCOUNT_LABEL` | default "New England Home Finders (nehomefinders@gmail.com)" | "Javier Rosa (…)" |
+| `CALENDAR_TEMP` | default `true` (shows the badge) | `false` |
+
+Code: `src/lib/calendar/{config,google,appointments,sync,types}.ts`, page `/admin/appointments`,
+API `/api/appointments`, `/api/appointments/:id`, `/api/calendar/sync`.
+
+How it flows:
+
+- **Inquiry form → calendar.** `submitIntake()` calls `createRequestFromIntake()` after
+  saving. A request with a date becomes an appointment with status `requested` and an
+  all-day *tentative* event "REQUEST – service – names" on the calendar. It never throws,
+  so the client's form can't fail because of the calendar. Requests without a date stay
+  in intake_submissions only.
+- **Dashboard → calendar.** New / edited / confirmed / completed / cancelled appointments
+  are written to Google right away (insert or patch). Nothing is ever deleted: cancelled
+  shows as "CANCELLED – …" and free time. `sendUpdates=none`, no attendees, so Google never
+  sends invitations.
+- **Calendar → dashboard.** Events added straight in Google become appointments
+  (`source = 'google'`). Events made by the app carry `extendedProperties.private.jrAppointmentId`;
+  if moved or edited in Google, the new time/place/title comes back; deleted in Google →
+  marked cancelled. Local unsynced edits win over the calendar copy.
+- **When it runs:** "Sync with Google now" button, the daily cron (`/api/mileage/sync`
+  runs calendar sync first, then mileage), every mileage sync, and instantly on each change
+  made in the dashboard. Hobby plan = cron once a day.
+- **Mileage.** The mileage auto-log reads `appointments` that are completed, or scheduled
+  and already over, with an address (all-day ones are skipped). When a calendar is connected
+  the mileage-only "calendar feed URL" setting is ignored so trips aren't logged twice.
+- **Modes:** `google` (service account + calendar id: two-way), `ics` (secret iCal URL only:
+  read-only), `off` (nothing set: dashboard-only, everything still works locally).

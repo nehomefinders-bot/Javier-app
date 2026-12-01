@@ -19,6 +19,7 @@ const LIVE: Record<string, string> = {
   clients: "/admin/customers",
   photos: "/admin/galleries",
   invoices: "/admin/invoices",
+  appointments: "/admin/appointments",
   mileage: "/admin/mileage",
   settings: "/admin/settings",
 };
