@@ -2,6 +2,7 @@
 import { AppShell } from "@/components/AppShell";
 import { addressLines, type BusinessProfile } from "@/lib/business-profile";
 import { LogoUploader } from "./LogoUploader";
+import { SettingsTabs } from "./SettingsTabs";
 import { updateAddress, updateGeneral, updateRepresentative } from "./actions";
 
 const CURRENCIES = [
@@ -73,6 +74,7 @@ export function BusinessProfileView({
           <p>Your business details. They appear on invoices, invoice emails and the client portal.</p>
         </div>
       </div>
+      <SettingsTabs active="profile" />
 
       <div className="bp-grid">
         {/* ---------------- Left: General Information ---------------- */}

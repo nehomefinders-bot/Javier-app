@@ -190,6 +190,11 @@ button.link-danger { background: none; border: 0; box-shadow: none; color: var(-
 .addr-item details[open] .addr-edit { visibility: hidden; }
 .addr-forms { padding: 0 12px 10px; display: grid; gap: 4px; }
 
+/* Settings tabs */
+.st-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 16px; }
+.st-tabs a { padding: 7px 14px; border-radius: 999px; background: #ffffffb0; border: 1px solid #fff; color: #173756; font-size: 13px; font-weight: 600; }
+.st-tabs a.on, .st-tabs a:hover { background: linear-gradient(115deg, #3a7be0, #173d8a); color: #fff; text-decoration: none; }
+
 /* ---------- Sign-in page ---------- */
 .auth-wrap { min-height: calc(100vh - 1.22in); display: grid; place-items: center; padding: 30px 16px; }
 .auth-card {

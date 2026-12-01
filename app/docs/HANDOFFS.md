@@ -139,3 +139,20 @@ confirmations).
   `paid`, project `paid`, gallery `released` (photos unlock).
 - Handoff 4 (Services -> Invoice): once `services` exists, the invoice editor
   can prefill a line from the project's service price.
+
+## Services, job times and the intake form (Aileen). READY. Peter, please read
+
+- `public.services` is the single list of services (created in 0013). It
+  has the fields from handoff 4 (`id`, `name`, `base_price_cents`) plus
+  job-time rules: `base_minutes`, `uses_property_details`, `sqft_included`,
+  `minutes_per_extra_1000_sqft`, `minutes_per_bedroom`, `minutes_per_bathroom`.
+  `service_addons` holds add-ons with their own minutes/price.
+- **P2/P3:** please extend this table (e.g. `prep_buffer_minutes`) instead of
+  making a second services table. For the slot length use
+  `estimateJob()` from `@/lib/job-time` (same result the client saw) or
+  `projects.estimated_minutes`, which intake requests already have.
+- Admin UI: Settings > Services & job times (`/admin/settings/services`).
+- Public intake form: `/start` (`?embed=1` for iframes). It matches/creates
+  the client and creates a `booked` project with `source = 'intake'`,
+  `estimated_minutes` and `property_details`. Requests: Settings > Intake form.
+- `projects.service_id` now has a foreign key to `services`.

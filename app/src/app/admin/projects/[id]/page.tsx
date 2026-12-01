@@ -9,6 +9,7 @@ import { openGallery } from "../../galleries/actions";
 import { deleteProject, updateProject } from "../actions";
 import { newInvoice } from "../../invoices/actions";
 import { formatMoney } from "@/lib/invoices";
+import { formatDuration } from "@/lib/job-time";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit project – Javier Rosa Photography" };
@@ -19,6 +20,21 @@ interface ProjectDetail {
   property_address: string | null;
   status: string;
   created_at: string;
+  source: string;
+  estimated_minutes: number | null;
+  property_details: {
+    property_type?: string | null;
+    sqft?: number | null;
+    bedrooms?: number | null;
+    bathrooms?: number | null;
+    occupancy?: string | null;
+    addons?: string[];
+    preferred_dates?: string | null;
+    access_notes?: string | null;
+    notes?: string | null;
+    estimate_lines?: { label: string; minutes: number }[];
+  } | null;
+  services: { name: string } | null;
   customers: { id: string; full_name: string; email: string; phone: string | null } | null;
   galleries: { id: string }[] | { id: string } | null;
 }
@@ -46,7 +62,7 @@ export default async function ProjectPage({
 
   const { data: project } = await supabase
     .from("projects")
-    .select("id, title, property_address, status, created_at, customers(id, full_name, email, phone), galleries(id)")
+    .select("id, title, property_address, status, created_at, source, estimated_minutes, property_details, services(name), customers(id, full_name, email, phone), galleries(id)")
     .eq("id", id)
     .maybeSingle<ProjectDetail>();
   if (!project) notFound();
@@ -172,6 +188,34 @@ export default async function ProjectPage({
           </div>
         </div>
       </div>
+
+      {(project.estimated_minutes || project.property_details) && (
+        <>
+          <h2>Job details{project.source === "intake" ? " (from the client's intake form)" : ""}</h2>
+          <div className="card">
+            <dl className="kv">
+              {project.services?.name && (<><dt>Service</dt><dd>{project.services.name}</dd></>)}
+              {project.estimated_minutes ? (<><dt>Estimated time</dt><dd><strong>{formatDuration(project.estimated_minutes)}</strong> on site</dd></>) : null}
+              {project.property_details?.property_type && (<><dt>Property type</dt><dd>{project.property_details.property_type}</dd></>)}
+              {project.property_details?.sqft ? (<><dt>Size</dt><dd>
+                {Number(project.property_details.sqft).toLocaleString("en-US")} sq ft
+                {project.property_details.bedrooms ? ` · ${project.property_details.bedrooms} bd` : ""}
+                {project.property_details.bathrooms ? ` · ${project.property_details.bathrooms} ba` : ""}
+              </dd></>) : null}
+              {project.property_details?.occupancy && (<><dt>Property is</dt><dd>{project.property_details.occupancy}</dd></>)}
+              {project.property_details?.addons?.length ? (<><dt>Add-ons</dt><dd>{project.property_details.addons.join(", ")}</dd></>) : null}
+              {project.property_details?.preferred_dates && (<><dt>Preferred dates</dt><dd>{project.property_details.preferred_dates}</dd></>)}
+              {project.property_details?.access_notes && (<><dt>Access</dt><dd style={{ whiteSpace: "pre-line" }}>{project.property_details.access_notes}</dd></>)}
+              {project.property_details?.notes && (<><dt>Client notes</dt><dd style={{ whiteSpace: "pre-line" }}>{project.property_details.notes}</dd></>)}
+            </dl>
+            {project.property_details?.estimate_lines?.length ? (
+              <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                Time breakdown: {project.property_details.estimate_lines.map((l) => `${l.label} ${l.minutes} min`).join(" + ")}
+              </p>
+            ) : null}
+          </div>
+        </>
+      )}
 
       <h2>Invoices</h2>
       <div className="card stack">

@@ -35,7 +35,7 @@ export default async function CustomerProfilePage({
       supabase.from("customer_addresses").select("id, address").eq("customer_id", id).order("created_at"),
       supabase
         .from("projects")
-        .select("id, title, property_address, status, appointment_id, created_at")
+        .select("id, title, property_address, status, appointment_id, created_at, estimated_minutes")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
         .returns<Project[]>(),
