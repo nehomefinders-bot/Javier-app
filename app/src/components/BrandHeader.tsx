@@ -15,7 +15,7 @@ export function BrandHeader({ compact = false }: { compact?: boolean }) {
           Charlie Chat <span>Business in a Box</span>
         </h1>
         <div className="sub">Built for Javier Rosa Photography</div>
-        <small>By Jackie Conley, Endless Prospects.</small>
+        <small>By Jackie Connolly, Endless Prospects.</small>
       </div>
     </div>
   );
