@@ -216,3 +216,9 @@ How it flows:
   the mileage-only "calendar feed URL" setting is ignored so trips aren't logged twice.
 - **Modes:** `google` (service account + calendar id: two-way), `ics` (secret iCal URL only:
   read-only), `off` (nothing set: dashboard-only, everything still works locally).
+
+### Status (Dec 1, 2026): TEMP calendar connected VIEW-ONLY
+`GOOGLE_CALENDAR_ICS_URL` (secret iCal address of "Javier Bookings (TEMP)" on
+nehomefinders@gmail.com) and `GOOGLE_CALENDAR_ID` are set in Vercel, so the app runs in
+`ics` mode: Google → dashboard only. Dashboard-made appointments and inquiry requests stay
+in the dashboard until `GOOGLE_SERVICE_ACCOUNT_JSON` is added (then it switches to two-way).
