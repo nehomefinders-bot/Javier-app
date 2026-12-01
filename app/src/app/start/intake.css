@@ -1,13 +1,14 @@
-/* Javier Rosa "Check your date" inquiry form: dark, gold, editorial */
+/* Javier Rosa "Check your date" inquiry form: light ivory, gold, editorial */
 .jr-page {
-  --jr-bg: #1b1a18;
-  --jr-panel: #1f1e1b;
-  --jr-line: #3a3833;
-  --jr-text: #e9e4da;
-  --jr-dim: #a39e93;
-  --jr-faint: #6e6a62;
-  --jr-gold: #c9a86c;
-  --jr-gold-soft: #e3cfa3;
+  --jr-bg: #f7f3ec;
+  --jr-panel: #ffffff;
+  --jr-line: #ddd4c4;
+  --jr-text: #2b2823;
+  --jr-dim: #6f685c;
+  --jr-faint: #a59d8f;
+  --jr-gold: #c9a86c;        /* fills (chips, button) */
+  --jr-gold-ink: #9a7638;    /* gold text on light background */
+  --jr-heading: #1f1c18;
   min-height: 100vh;
   background: var(--jr-bg);
   color: var(--jr-text);
@@ -30,7 +31,7 @@
   font-weight: 500;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--jr-gold);
+  color: var(--jr-gold-ink);
   margin-bottom: 18px;
 }
 .jr-title {
@@ -38,10 +39,10 @@
   font-weight: 400;
   font-size: clamp(44px, 6vw, 74px);
   line-height: 1;
-  color: #f3efe6;
+  color: var(--jr-heading);
   margin: 0 0 22px;
 }
-.jr-title em { font-style: italic; color: var(--jr-gold-soft); }
+.jr-title em { font-style: italic; color: var(--jr-gold-ink); }
 .jr-lead { font-size: 17px; color: var(--jr-dim); margin-bottom: 40px; }
 
 .jr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 40px; }
@@ -76,15 +77,15 @@
 .jr-field select {
   appearance: none;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--jr-gold) 50%),
-    linear-gradient(135deg, var(--jr-gold) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--jr-gold-ink) 50%),
+    linear-gradient(135deg, var(--jr-gold-ink) 50%, transparent 50%);
   background-position: calc(100% - 30px) 50%, calc(100% - 23px) 50%;
   background-size: 7px 7px;
   background-repeat: no-repeat;
   padding-right: 54px;
 }
-.jr-field select option { background: #24221f; color: var(--jr-text); }
-.jr-field input[type="date"] { color-scheme: dark; }
+.jr-field select option { background: #fff; color: var(--jr-text); }
+.jr-field input[type="date"] { color-scheme: light; }
 
 .jr-chips { display: flex; flex-wrap: wrap; gap: 14px; }
 button.jr-chip {
@@ -104,18 +105,18 @@ button.jr-chip {
 }
 button.jr-chip.small { font-size: 12.5px; padding: 13px 20px; }
 button.jr-chip:hover { border-color: var(--jr-gold); color: var(--jr-text); filter: none; }
-button.jr-chip.on { border-color: var(--jr-gold); color: #1b1a18; background: var(--jr-gold); }
+button.jr-chip.on { border-color: var(--jr-gold); color: #1f1c18; background: var(--jr-gold); }
 
 .jr-property { border-top: 1px solid var(--jr-line); border-bottom: 1px solid var(--jr-line); padding: 26px 0 30px; }
-.jr-sub { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 26px; color: var(--jr-gold-soft); margin-bottom: 20px; }
+.jr-sub { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 26px; color: var(--jr-gold-ink); margin-bottom: 20px; }
 
-.jr-estimate { display: grid; gap: 6px; padding: 20px 24px; border: 1px solid var(--jr-line); background: #23211d; }
+.jr-estimate { display: grid; gap: 6px; padding: 20px 24px; border: 1px solid var(--jr-line); background: #fbf8f2; }
 .jr-estimate span { font-size: 12.5px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--jr-dim); }
-.jr-estimate strong { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 38px; color: var(--jr-gold-soft); line-height: 1.1; }
-.jr-estimate small { color: var(--jr-faint); font-size: 13.5px; }
+.jr-estimate strong { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 38px; color: var(--jr-gold-ink); line-height: 1.1; }
+.jr-estimate small { color: var(--jr-dim); font-size: 13.5px; }
 
 .jr-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.jr-error { margin-top: 28px; color: #f0b4a8; border: 1px solid #6b3a33; background: #2a1d1a; padding: 14px 18px; font-size: 15px; }
+.jr-error { margin-top: 28px; color: #9b2c1f; border: 1px solid #e8c2ba; background: #fbefec; padding: 14px 18px; font-size: 15px; }
 
 .jr-submit { display: flex; align-items: center; gap: 36px; margin-top: 46px; flex-wrap: wrap; }
 button.jr-btn {
@@ -124,7 +125,7 @@ button.jr-btn {
   font-weight: 500;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: #1b1a18;
+  color: #1f1c18;
   background: var(--jr-gold);
   border: 0;
   border-radius: 0;
@@ -138,7 +139,7 @@ button.jr-btn:disabled { opacity: 0.6; cursor: wait; }
 
 .jr-done { padding: 20px 0; }
 .jr-est-line { color: var(--jr-dim); font-size: 17px; }
-.jr-est-line strong { color: var(--jr-gold-soft); font-weight: 500; }
+.jr-est-line strong { color: var(--jr-gold-ink); font-weight: 500; }
 
 @media (max-width: 720px) {
   .jr-grid { grid-template-columns: 1fr; gap: 26px; }
