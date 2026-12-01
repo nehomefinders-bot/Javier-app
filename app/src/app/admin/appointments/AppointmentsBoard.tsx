@@ -327,7 +327,7 @@ export function AppointmentsBoard({
             ? "Inquiry-form requests with a date appear below as REQUEST and on the calendar as a tentative all-day event. "
             : "Inquiry-form requests with a date appear below as REQUEST (dashboard only while the calendar is view-only). "}
           Events added straight in Google Calendar show up here after a sync (automatic daily, and whenever you press the button;
-          Google's feed can take a few minutes to update). No invitations are ever sent. Completed appointments with an address
+          Google&apos;s feed can take a few minutes to update). No invitations are ever sent. Completed appointments with an address
           feed the Mileage Tracker.
         </div>
       </div>
