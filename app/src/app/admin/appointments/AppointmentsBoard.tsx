@@ -5,6 +5,7 @@ import type { PublicCalendarConfig } from "@/lib/calendar/config";
 import type { Appointment, CalendarSyncSummary } from "@/lib/calendar/types";
 import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
+import { CalendarView } from "./CalendarView";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
@@ -31,6 +32,7 @@ const SOURCE: Record<string, string> = {
 
 interface Form {
   id?: string;
+  appt?: Appointment;
   title: string;
   service_name: string;
   date: string;
@@ -71,13 +73,16 @@ export function AppointmentsBoard({
     return zonedToUtc(y, m, d, h, mi, 0, tz).toISOString();
   };
 
-  async function reload() {
-    const now = Date.now();
-    const q = new URLSearchParams({
-      from: new Date(now - 30 * 86400000).toISOString(),
-      to: new Date(now + 365 * 86400000).toISOString(),
-    });
+  const [range, setRange] = useState(() => ({ from: Date.now() - 30 * 86400000, to: Date.now() + 365 * 86400000 }));
+  async function reload(r = range) {
+    const q = new URLSearchParams({ from: new Date(r.from).toISOString(), to: new Date(r.to).toISOString() });
     setItems(await api<Appointment[]>(`/api/appointments?${q}`));
+  }
+  function widenRange(from: Date, to: Date) {
+    const r = { from: Math.min(range.from, from.getTime()), to: Math.max(range.to, to.getTime()) };
+    if (r.from === range.from && r.to === range.to) return;
+    setRange(r);
+    reload(r).catch(() => null);
   }
 
   async function syncNow() {
@@ -123,13 +128,14 @@ export function AppointmentsBoard({
     }
   }
 
-  function openNew() {
-    const d = ymd(new Date(Date.now() + 86400000).toISOString());
+  function openNew(day?: string) {
+    const d = day ?? ymd(new Date(Date.now() + 86400000).toISOString());
     setForm({ title: "", service_name: "", date: d, start: "10:00", end: "12:00", all_day: false, address: "", notes: "" });
   }
   function openEdit(a: Appointment) {
     setForm({
       id: a.id,
+      appt: a,
       title: a.title,
       service_name: a.service_name ?? "",
       date: ymd(a.starts_at),
@@ -190,6 +196,7 @@ export function AppointmentsBoard({
     const upcoming = items.filter((a) => a.status === "scheduled" && new Date(a.ends_at).getTime() >= now);
     const past = items
       .filter((a) => a.status !== "requested" && !(a.status === "scheduled" && new Date(a.ends_at).getTime() >= now))
+      .filter((a) => new Date(a.ends_at).getTime() >= now - 30 * 86400000 && new Date(a.starts_at).getTime() <= now)
       .reverse();
     return { requests, upcoming, past };
   }, [items, now]);
@@ -279,9 +286,17 @@ export function AppointmentsBoard({
           <button onClick={syncNow} disabled={!!busy} className="secondary">
             {busy === "sync" ? "Syncing…" : config.mode === "ics" ? "Read from Google now" : "Sync with Google now"}
           </button>
-          <button onClick={openNew} disabled={!!busy}>+ New appointment</button>
+          <button onClick={() => openNew()} disabled={!!busy}>+ New appointment</button>
         </div>
       </div>
+
+      <CalendarView
+        items={items}
+        tz={tz}
+        onSelect={openEdit}
+        onNewOnDay={(d) => openNew(d)}
+        onRangeChange={widenRange}
+      />
 
       {msg && (
         <div className={`card mt-small ${msg.error ? "mt-warn" : ""}`} style={{ marginBottom: 12 }}>
@@ -359,6 +374,22 @@ export function AppointmentsBoard({
         <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
           <form className="card stack" onSubmit={save}>
             <h2 style={{ margin: 0 }}>{form.id ? "Edit appointment" : "New appointment"}</h2>
+            {form.appt && (
+              <div className="ap-meta" style={{ marginTop: 0 }}>
+                <span className={`ap-pill ${form.appt.status}`} style={{ width: "auto", display: "inline-block", margin: 0 }}>
+                  {form.appt.status === "requested" ? "Request" : form.appt.status === "scheduled" ? "Confirmed" : form.appt.status === "completed" ? "Completed" : "Cancelled"}
+                </span>
+                <span className="ap-chip">{SOURCE[form.appt.source] ?? form.appt.source}</span>
+                {form.appt.customer && <span>{form.appt.customer.full_name}{form.appt.customer.phone ? ` · ${form.appt.customer.phone}` : ""}</span>}
+                {form.appt.google_html_link && <a href={form.appt.google_html_link} target="_blank" rel="noreferrer">Open in Google</a>}
+              </div>
+            )}
+            {form.appt?.source === "google" && config.mode !== "google" && (
+              <div className="mt-small mt-warn">
+                This event comes from the Google Calendar, which is view-only for now. Change its time or place in Google
+                Calendar; edits made here would be replaced at the next sync. You can still mark it complete here.
+              </div>
+            )}
             {config.temp && (
               <span className="ap-temp" style={{ justifySelf: "start" }}>
                 <b>TEMP</b>{" "}
@@ -404,6 +435,22 @@ export function AppointmentsBoard({
               Notes
               <textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
+            {form.appt && (
+              <div className="row">
+                {form.appt.status === "requested" && (
+                  <button type="button" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "confirm"); }}>Confirm</button>
+                )}
+                {form.appt.status === "scheduled" && (
+                  <button type="button" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "complete"); }}>Mark complete</button>
+                )}
+                {(form.appt.status === "requested" || form.appt.status === "scheduled") && (
+                  <button type="button" className="secondary" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "cancel"); }}>Cancel appointment</button>
+                )}
+                {(form.appt.status === "cancelled" || form.appt.status === "completed") && (
+                  <button type="button" className="secondary" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "reopen"); }}>Reopen</button>
+                )}
+              </div>
+            )}
             <div className="row">
               <button type="submit" disabled={busy === "form"}>{busy === "form" ? "Saving…" : "Save"}</button>
               <button type="button" className="secondary" onClick={() => setForm(null)}>Close</button>
