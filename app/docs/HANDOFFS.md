@@ -156,3 +156,12 @@ confirmations).
   the client and creates a `booked` project with `source = 'intake'`,
   `estimated_minutes` and `property_details`. Requests: Settings > Intake form.
 - `projects.service_id` now has a foreign key to `services`.
+
+### Update: inquiry form ("Check your date")
+- `/start` now matches Javier's website inquiry design and allows several
+  services per inquiry (`answers.services`, `property_details.services`).
+  The project gets the first chosen service as `service_id`; estimates add up.
+- Services on the form: Wedding Photos, Wedding Film, Elopement, Engagement,
+  Studio Session, Real Estate, Commercial Video (0015). New category `wedding`.
+- Wedding fields saved in `projects.property_details`: `partner_name`,
+  `event_date`, `venue`, `guest_count`. Use `event_date` for the booking calendar.

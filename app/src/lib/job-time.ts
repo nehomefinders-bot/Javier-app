@@ -10,7 +10,7 @@
  *   then rounded UP to the next 15 minutes.
  */
 
-export type ServiceCategory = "real_estate" | "portrait" | "event" | "commercial" | "other";
+export type ServiceCategory = "wedding" | "real_estate" | "portrait" | "event" | "commercial" | "other";
 
 export interface ServiceRule {
   id: string;
@@ -101,6 +101,39 @@ export function estimateJob(
   const priceCents =
     service.base_price_cents + chosenAddons.filter((a) => allowed.has(a.id)).reduce((n, a) => n + a.price_cents, 0);
   return { lines, rawMinutes, minutes, priceCents };
+}
+
+/**
+ * Several services in one inquiry (e.g. Wedding Photos + Wedding Film):
+ * each service's time is added up, and each add-on counts once if it fits
+ * any of the chosen services.
+ */
+export function estimateMany(
+  services: ServiceRule[],
+  property: PropertyInput,
+  chosenAddons: AddonRule[],
+): Estimate {
+  if (services.length === 0) return { lines: [], rawMinutes: 0, minutes: 0, priceCents: 0 };
+  const lines: EstimateLine[] = [];
+  let priceCents = 0;
+  for (const s of services) {
+    const e = estimateJob(s, property, []);
+    lines.push(...e.lines);
+    priceCents += e.priceCents;
+  }
+  const allowed = chosenAddons.filter((a) => services.some((s) => a.category === null || a.category === s.category));
+  for (const a of allowed) {
+    if (a.minutes > 0) lines.push({ label: a.name, minutes: a.minutes });
+    priceCents += a.price_cents;
+  }
+  const rawMinutes = lines.reduce((n, l) => n + l.minutes, 0);
+  return { lines, rawMinutes, minutes: Math.ceil(rawMinutes / ROUND_TO) * ROUND_TO, priceCents };
+}
+
+/** Add-ons offered with any of the chosen services. */
+export function addonsForMany(services: Pick<ServiceRule, "category">[], addons: AddonRule[]): AddonRule[] {
+  if (services.length === 0) return [];
+  return addons.filter((a) => a.category === null || services.some((s) => s.category === a.category));
 }
 
 /** 135 -> "2 h 15 min", 60 -> "1 hour", 30 -> "30 min" */

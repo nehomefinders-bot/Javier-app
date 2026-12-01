@@ -16,7 +16,20 @@ interface Row {
   created_at: string;
   status: "new" | "reviewed" | "archived";
   estimated_minutes: number | null;
-  answers: { name?: string; email?: string; phone?: string; address?: string; sqft?: number | null; bedrooms?: number | null; bathrooms?: number | null; preferred_dates?: string | null };
+  answers: {
+    name?: string;
+    partner_name?: string | null;
+    email?: string;
+    phone?: string | null;
+    address?: string | null;
+    services?: string[];
+    event_date?: string | null;
+    guest_count?: string | null;
+    sqft?: number | null;
+    bedrooms?: number | null;
+    bathrooms?: number | null;
+    preferred_dates?: string | null;
+  };
   customer_id: string | null;
   project_id: string | null;
   services: { name: string } | null;
@@ -87,9 +100,9 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
               <th>Received</th>
               <th>Client</th>
               <th>Service</th>
-              <th>Property</th>
+              <th>Where</th>
               <th>Est. time</th>
-              <th>Preferred</th>
+              <th>Date</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -105,15 +118,23 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
                   <td>{new Date(r.created_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</td>
                   <td>
                     {r.customer_id ? <Link href={`/admin/customers/${r.customer_id}`}>{a.name}</Link> : a.name}
-                    <div className="muted" style={{ fontSize: 12 }}>{a.email} · {a.phone}</div>
+                    {a.partner_name ? ` & ${a.partner_name}` : ""}
+                    <div className="muted" style={{ fontSize: 12 }}>{[a.email, a.phone].filter(Boolean).join(" · ")}</div>
                   </td>
-                  <td>{r.services?.name ?? "—"}</td>
                   <td>
-                    {r.project_id ? <Link href={`/admin/projects/${r.project_id}`}>{a.address}</Link> : a.address}
+                    {a.services?.length ? a.services.join(" + ") : r.services?.name ?? "—"}
+                    {a.guest_count && <div className="muted" style={{ fontSize: 12 }}>{a.guest_count} guests</div>}
+                  </td>
+                  <td>
+                    {r.project_id ? <Link href={`/admin/projects/${r.project_id}`}>{a.address || "Open project"}</Link> : a.address || "—"}
                     {size && <div className="muted" style={{ fontSize: 12 }}>{size}</div>}
                   </td>
                   <td>{r.estimated_minutes ? formatDuration(r.estimated_minutes) : "—"}</td>
-                  <td>{a.preferred_dates ?? "—"}</td>
+                  <td>
+                    {a.event_date
+                      ? new Date(`${a.event_date}T12:00:00`).toLocaleDateString("en-US", { dateStyle: "medium" })
+                      : a.preferred_dates ?? "—"}
+                  </td>
                   <td>
                     <span className={`badge ${r.status === "new" ? "booked" : "draft"}`}>{r.status}</span>
                   </td>

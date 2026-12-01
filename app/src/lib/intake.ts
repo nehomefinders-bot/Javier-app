@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { matchOrCreateCustomer } from "@/lib/customers";
-import { estimateJob, type AddonRule, type Estimate, type ServiceRule } from "@/lib/job-time";
+import { estimateMany, type AddonRule, type Estimate, type ServiceRule } from "@/lib/job-time";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -38,22 +38,33 @@ const text = (max: number) =>
     .optional()
     .transform((v) => (v ? v : null));
 
+export const GUEST_COUNTS = ["Just us two", "Under 50", "50 to 100", "100 to 150", "150 to 200", "200+"] as const;
+export const HEARD_ABOUT = ["Instagram", "Facebook", "Google", "A friend or family member", "Wedding venue / vendor", "Real estate agent", "Past client", "Other"] as const;
+
 export const intakeSchema = z.object({
-  service_id: z.string().uuid("Choose a service"),
+  service_ids: z.array(z.string().uuid()).min(1, "Choose what you're planning").max(10),
+  name: z.string().trim().min(1, "Your name is required").max(200),
+  partner_name: text(200),
+  email: z.string().trim().email("Enter a valid email").max(320),
+  phone: text(40),
+  event_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .or(z.literal(""))
+    .transform((v) => (v ? v : null)),
+  venue: text(300),
+  guest_count: text(40),
+  heard_about: text(120),
+  plans: z.string().trim().min(1, "Tell us a little about your plans").max(4000),
+  // Real estate only
+  property_address: text(500),
   property_type: text(40),
   sqft: num(100_000),
   bedrooms: num(50),
   bathrooms: num(50),
   occupancy: text(20),
   addon_ids: z.array(z.string().uuid()).max(20).default([]),
-  preferred_dates: text(300),
-  access_notes: text(1000),
-  heard_about: text(120),
-  notes: text(2000),
-  name: z.string().trim().min(1, "Your name is required").max(200),
-  email: z.string().trim().email("Enter a valid email").max(320),
-  phone: z.string().trim().min(7, "Enter a phone number").max(40),
-  address: z.string().trim().min(5, "Enter the property or shoot address").max(500),
   // Spam trap: real people never see or fill this
   website: z.string().max(0).optional(),
 });
@@ -98,56 +109,82 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
   }
 
   const { services, addons } = await getCatalog();
-  const service = services.find((s) => s.id === input.service_id);
-  if (!service) throw new IntakeError("That service isn't available. Please choose another.");
-  const chosen = addons.filter((a) => input.addon_ids.includes(a.id));
-  const estimate = estimateJob(
-    service,
-    { sqft: input.sqft, bedrooms: input.bedrooms, bathrooms: input.bathrooms },
-    chosen,
+  const chosenServices = services.filter((s) => input.service_ids.includes(s.id));
+  if (!chosenServices.length) throw new IntakeError("Please choose what you're planning.");
+  const needsProperty = chosenServices.some((s) => s.uses_property_details);
+  if (needsProperty) {
+    if (!input.property_address) throw new IntakeError("Enter the property address.");
+    if (!(input.sqft && input.sqft > 0)) throw new IntakeError("Enter the property's approximate square footage.");
+  }
+  const chosenAddons = addons.filter((a) => input.addon_ids.includes(a.id));
+  const estimate = estimateMany(
+    chosenServices,
+    needsProperty ? { sqft: input.sqft, bedrooms: input.bedrooms, bathrooms: input.bathrooms } : {},
+    chosenAddons,
   );
+  const serviceNames = chosenServices.map((s) => s.name);
 
   const details = {
-    service: service.name,
-    property_type: service.uses_property_details ? input.property_type : null,
-    sqft: service.uses_property_details ? input.sqft : null,
-    bedrooms: service.uses_property_details ? input.bedrooms : null,
-    bathrooms: service.uses_property_details ? input.bathrooms : null,
-    occupancy: service.uses_property_details ? input.occupancy : null,
-    addons: chosen.map((a) => a.name),
-    preferred_dates: input.preferred_dates,
-    access_notes: input.access_notes,
+    services: serviceNames,
+    partner_name: input.partner_name,
+    event_date: input.event_date,
+    venue: input.venue,
+    guest_count: input.guest_count,
+    property_type: needsProperty ? input.property_type : null,
+    sqft: needsProperty ? input.sqft : null,
+    bedrooms: needsProperty ? input.bedrooms : null,
+    bathrooms: needsProperty ? input.bathrooms : null,
+    occupancy: needsProperty ? input.occupancy : null,
+    addons: chosenAddons.map((a) => a.name),
+    preferred_dates: input.event_date,
     heard_about: input.heard_about,
-    notes: input.notes,
+    notes: input.plans,
     estimate_lines: estimate.lines,
   };
+
+  const address = (needsProperty ? input.property_address : input.venue) ?? null;
+  const people = input.partner_name ? `${input.name} & ${input.partner_name}` : input.name;
 
   // Client + project (status Booked) via the shared customer API
   const { customer_id, project_id } = await matchOrCreateCustomer({
     name: input.name,
     email: input.email,
     phone: input.phone,
-    address: input.address,
-    service_id: service.id,
-    service_name: service.name,
+    address: needsProperty ? input.property_address : null,
+    service_id: chosenServices[0].id,
+    service_name: serviceNames.join(" + "),
     notes: input.heard_about ? `Heard about us: ${input.heard_about}` : null,
   });
 
+  const dateLabel = input.event_date
+    ? new Date(`${input.event_date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    : null;
+  const title = [serviceNames.join(" + "), needsProperty ? input.property_address : people, dateLabel]
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 200);
+
   await db
     .from("projects")
-    .update({ estimated_minutes: estimate.minutes, property_details: details, source: "intake" })
+    .update({
+      title,
+      property_address: address,
+      estimated_minutes: estimate.minutes,
+      property_details: details,
+      source: "intake",
+    })
     .eq("id", project_id);
 
   const { website: _honeypot, ...answers } = input;
   void _honeypot;
   await db.from("intake_submissions").insert({
-    service_id: service.id,
+    service_id: chosenServices[0].id,
     customer_id,
     project_id,
-    answers,
+    answers: { ...answers, services: serviceNames, address },
     estimated_minutes: estimate.minutes,
     ip_hash: ipHash,
   });
 
-  return { estimate, serviceName: service.name, firstName: input.name.split(/\s+/)[0] };
+  return { estimate, serviceName: serviceNames.join(" + "), firstName: input.name.split(/\s+/)[0] };
 }

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import { EMPTY_PROFILE, type BusinessProfile } from "@/lib/business-profile";
 import { getCatalog } from "@/lib/intake";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -6,11 +5,11 @@ import { IntakeForm } from "./IntakeForm";
 import "./intake.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Request a shoot", robots: { index: false, follow: false } };
+export const metadata = { title: "Check your date", robots: { index: false, follow: false } };
 
 /**
- * Public client intake form: /start
- * Add ?embed=1 to drop the page header (for an iframe on a website or GHL).
+ * Public inquiry form: /start  (Javier's "Check your date" design)
+ * ?embed=1 drops the page frame so it sits inside a website or GHL iframe.
  */
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ embed?: string }> }) {
   const { embed } = await searchParams;
@@ -20,33 +19,22 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     getCatalog(),
   ]);
   const biz = profile ?? EMPTY_PROFILE;
-  const isEmbed = embed === "1";
+  const contactName = biz.rep_first_name || biz.friendly_name.split(" ")[0] || "us";
 
   return (
-    <main className={`in-wrap${isEmbed ? " embed" : ""}`}>
-      {!isEmbed && (
-        <header className="in-head">
-          {biz.logo_url && <img src={biz.logo_url} alt={biz.friendly_name} />}
-          <div>
-            <h1>Request a shoot</h1>
-            <p>{biz.friendly_name}. Tell us about the job and see how long it will take.</p>
-          </div>
-        </header>
-      )}
-      {catalog.services.length === 0 ? (
-        <div className="in-card">
-          <p>Online requests aren&apos;t open right now. Please contact us directly{biz.phone ? ` at ${biz.phone}` : ""}.</p>
-        </div>
-      ) : (
-        <IntakeForm services={catalog.services} addons={catalog.addons} businessName={biz.friendly_name} />
-      )}
-      {!isEmbed && (biz.phone || biz.email) && (
-        <p className="in-foot">
-          Questions? {biz.phone}
-          {biz.phone && biz.email ? " · " : ""}
-          {biz.email}
-        </p>
-      )}
+    <main className={`jr-page${embed === "1" ? " embed" : ""}`} id="jr-inquiry">
+      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap"
+      />
+      <div className="jr-wrap">
+        {catalog.services.length === 0 ? (
+          <p className="jr-lead">Online inquiries aren&apos;t open right now. Please contact us directly.</p>
+        ) : (
+          <IntakeForm services={catalog.services} addons={catalog.addons} contactName={contactName} />
+        )}
+      </div>
     </main>
   );
 }

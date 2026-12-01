@@ -30,6 +30,11 @@ interface ProjectDetail {
     occupancy?: string | null;
     addons?: string[];
     preferred_dates?: string | null;
+    services?: string[];
+    partner_name?: string | null;
+    event_date?: string | null;
+    venue?: string | null;
+    guest_count?: string | null;
     access_notes?: string | null;
     notes?: string | null;
     estimate_lines?: { label: string; minutes: number }[];
@@ -194,7 +199,12 @@ export default async function ProjectPage({
           <h2>Job details{project.source === "intake" ? " (from the client's intake form)" : ""}</h2>
           <div className="card">
             <dl className="kv">
-              {project.services?.name && (<><dt>Service</dt><dd>{project.services.name}</dd></>)}
+              {project.property_details?.services?.length ? (<><dt>Planning</dt><dd>{project.property_details.services.join(" + ")}</dd></>)
+                : project.services?.name ? (<><dt>Service</dt><dd>{project.services.name}</dd></>) : null}
+              {project.property_details?.partner_name && (<><dt>Partner</dt><dd>{project.property_details.partner_name}</dd></>)}
+              {project.property_details?.event_date && (<><dt>Event date</dt><dd>{new Date(`${project.property_details.event_date}T12:00:00`).toLocaleDateString("en-US", { dateStyle: "long" })}</dd></>)}
+              {project.property_details?.venue && (<><dt>Venue / location</dt><dd>{project.property_details.venue}</dd></>)}
+              {project.property_details?.guest_count && (<><dt>Guests</dt><dd>{project.property_details.guest_count}</dd></>)}
               {project.estimated_minutes ? (<><dt>Estimated time</dt><dd><strong>{formatDuration(project.estimated_minutes)}</strong> on site</dd></>) : null}
               {project.property_details?.property_type && (<><dt>Property type</dt><dd>{project.property_details.property_type}</dd></>)}
               {project.property_details?.sqft ? (<><dt>Size</dt><dd>
@@ -204,9 +214,9 @@ export default async function ProjectPage({
               </dd></>) : null}
               {project.property_details?.occupancy && (<><dt>Property is</dt><dd>{project.property_details.occupancy}</dd></>)}
               {project.property_details?.addons?.length ? (<><dt>Add-ons</dt><dd>{project.property_details.addons.join(", ")}</dd></>) : null}
-              {project.property_details?.preferred_dates && (<><dt>Preferred dates</dt><dd>{project.property_details.preferred_dates}</dd></>)}
+              {project.property_details?.preferred_dates && !project.property_details?.event_date && (<><dt>Preferred dates</dt><dd>{project.property_details.preferred_dates}</dd></>)}
               {project.property_details?.access_notes && (<><dt>Access</dt><dd style={{ whiteSpace: "pre-line" }}>{project.property_details.access_notes}</dd></>)}
-              {project.property_details?.notes && (<><dt>Client notes</dt><dd style={{ whiteSpace: "pre-line" }}>{project.property_details.notes}</dd></>)}
+              {project.property_details?.notes && (<><dt>Their plans</dt><dd style={{ whiteSpace: "pre-line" }}>{project.property_details.notes}</dd></>)}
             </dl>
             {project.property_details?.estimate_lines?.length ? (
               <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>

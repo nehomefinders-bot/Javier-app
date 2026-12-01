@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE = "/admin/settings/services";
-const CATEGORIES = ["real_estate", "portrait", "event", "commercial", "other"] as const;
+const CATEGORIES = ["wedding", "real_estate", "portrait", "event", "commercial", "other"] as const;
 
 const int = (max: number) =>
   z.preprocess((v) => (v === "" || v === null || v === undefined ? 0 : Number(v)), z.number().int().min(0).max(max));

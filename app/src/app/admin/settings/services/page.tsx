@@ -15,6 +15,7 @@ type Service = ServiceRule & { active: boolean; sort_order: number };
 type Addon = AddonRule & { active: boolean; sort_order: number };
 
 const CATEGORIES = [
+  ["wedding", "Wedding"],
   ["real_estate", "Real estate"],
   ["portrait", "Portrait"],
   ["event", "Event"],
