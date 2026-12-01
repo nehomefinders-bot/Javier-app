@@ -172,7 +172,9 @@ export function AppointmentsBoard({
             ? "Saved and written to Google Calendar."
             : r.sync_state === "error"
               ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
-              : "Saved in the dashboard (Google Calendar not connected yet).",
+              : config.mode === "ics"
+                ? "Saved in the dashboard. The calendar link is view-only for now, so this is not written to Google Calendar until write access (service account) is added."
+                : "Saved in the dashboard (Google Calendar not connected yet).",
         error: r.sync_state === "error",
       });
     } catch (err) {
@@ -200,7 +202,7 @@ export function AppointmentsBoard({
     ) : a.sync_state === "pending" ? (
       <span className="ap-chip warn">Waiting to sync</span>
     ) : (
-      <span className="ap-chip muted">Dashboard only</span>
+      <span className="ap-chip muted">{config.mode === "ics" ? "Dashboard only (calendar is view-only)" : "Dashboard only"}</span>
     );
 
   const row = (a: Appointment) => {
@@ -259,7 +261,7 @@ export function AppointmentsBoard({
     config.mode === "google"
       ? "Connected – two-way (dashboard ⇄ Google Calendar)"
       : config.mode === "ics"
-        ? "Read-only – events from Google show here; new dashboard appointments are not written to Google yet"
+        ? "View-only (iCal feed) – events added in Google Calendar show here after a sync. Appointments made or changed here are NOT written to Google Calendar until write access (service account) is added."
         : "Not connected yet – appointments are saved in the dashboard only";
 
   return (
@@ -275,7 +277,7 @@ export function AppointmentsBoard({
         </div>
         <div className="row">
           <button onClick={syncNow} disabled={!!busy} className="secondary">
-            {busy === "sync" ? "Syncing…" : "Sync with Google now"}
+            {busy === "sync" ? "Syncing…" : config.mode === "ics" ? "Read from Google now" : "Sync with Google now"}
           </button>
           <button onClick={openNew} disabled={!!busy}>+ New appointment</button>
         </div>
@@ -294,7 +296,7 @@ export function AppointmentsBoard({
           <dd>{config.accountLabel}</dd>
           <dt>Status</dt>
           <dd>
-            <span className={`ap-chip ${config.mode === "google" ? "teal" : config.mode === "ics" ? "warn" : "muted"}`}>{config.mode}</span>{" "}
+            <span className={`ap-chip ${config.mode === "google" ? "teal" : config.mode === "ics" ? "warn" : "muted"}`}>{config.mode === "google" ? "two-way" : config.mode === "ics" ? "view-only" : "off"}</span>{" "}
             {modeText}
           </dd>
           {config.calendarId && (
@@ -321,9 +323,12 @@ export function AppointmentsBoard({
           <div key={p} className="mt-small mt-warn">{p}</div>
         ))}
         <div className="muted mt-small">
-          Inquiry-form requests with a date appear below as REQUEST and on the calendar as a tentative all-day event. Events added
-          straight in Google Calendar show up here after a sync (automatic daily, and whenever you press Sync). No invitations are
-          ever sent. Completed appointments with an address feed the Mileage Tracker.
+          {config.mode === "google"
+            ? "Inquiry-form requests with a date appear below as REQUEST and on the calendar as a tentative all-day event. "
+            : "Inquiry-form requests with a date appear below as REQUEST (dashboard only while the calendar is view-only). "}
+          Events added straight in Google Calendar show up here after a sync (automatic daily, and whenever you press the button;
+          Google's feed can take a few minutes to update). No invitations are ever sent. Completed appointments with an address
+          feed the Mileage Tracker.
         </div>
       </div>
 
@@ -354,7 +359,14 @@ export function AppointmentsBoard({
         <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
           <form className="card stack" onSubmit={save}>
             <h2 style={{ margin: 0 }}>{form.id ? "Edit appointment" : "New appointment"}</h2>
-            {config.temp && <span className="ap-temp" style={{ justifySelf: "start" }}><b>TEMP</b> Goes on the New England Home Finders calendar</span>}
+            {config.temp && (
+              <span className="ap-temp" style={{ justifySelf: "start" }}>
+                <b>TEMP</b>{" "}
+                {config.mode === "google"
+                  ? "Goes on the New England Home Finders calendar"
+                  : "Saved in the dashboard only – the New England Home Finders calendar is view-only for now"}
+              </span>
+            )}
             <div className="grid2">
               <label>
                 Title

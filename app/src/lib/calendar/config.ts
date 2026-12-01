@@ -71,7 +71,7 @@ export function getCalendarConfig(): CalendarConfig {
 export function publicCalendarConfig(c = getCalendarConfig()) {
   return {
     mode: c.mode,
-    calendarId: c.mode === "google" ? c.calendarId : null,
+    calendarId: c.calendarId,
     serviceAccountEmail: c.serviceAccount?.client_email ?? null,
     accountLabel: c.accountLabel,
     temp: c.temp,
