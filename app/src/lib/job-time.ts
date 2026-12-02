@@ -18,7 +18,10 @@ export interface ServiceRule {
   description: string | null;
   category: ServiceCategory;
   base_price_cents: number;
+  currency?: string;
   base_minutes: number;
+  /** Minutes of prep added to duration when building a booking slot. Not part of on-site time. */
+  prep_buffer_minutes?: number;
   uses_property_details: boolean;
   sqft_included: number;
   minutes_per_extra_1000_sqft: number;

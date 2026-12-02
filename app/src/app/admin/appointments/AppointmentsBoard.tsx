@@ -71,7 +71,7 @@ export function AppointmentsBoard({
   const [blocks, setBlocks] = useState(initialBlocks);
   const [last, setLast] = useState(initialLast);
   const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean; warn?: boolean } | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [blockForm, setBlockForm] = useState<Form | null>(null);
   const [filter, setFilter] = useState<"all" | "ready">("all");
@@ -215,7 +215,7 @@ export function AppointmentsBoard({
         notes: form.notes.trim() || null,
       };
       const payload = { ...body, title: body.title ?? undefined, slot_override: form.slot_override || undefined };
-      let r: Appointment;
+      let r: Appointment & { travel_warning?: { message: string } | null };
       try {
         r = form.id
           ? await api<Appointment>(`/api/appointments/${form.id}`, { method: "PATCH", body: JSON.stringify(payload) })
@@ -230,16 +230,18 @@ export function AppointmentsBoard({
       }
       setForm(null);
       await reload();
+      const savedText =
+        r.sync_state === "synced"
+          ? "Saved and written to Google Calendar."
+          : r.sync_state === "error"
+            ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
+            : config.mode === "ics"
+              ? "Saved in the dashboard. The calendar link is view-only for now, so this is not written to Google Calendar until write access (service account) is added."
+              : "Saved in the dashboard (Google Calendar not connected yet).";
       setMsg({
-        text:
-          r.sync_state === "synced"
-            ? "Saved and written to Google Calendar."
-            : r.sync_state === "error"
-              ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
-              : config.mode === "ics"
-                ? "Saved in the dashboard. The calendar link is view-only for now, so this is not written to Google Calendar until write access (service account) is added."
-                : "Saved in the dashboard (Google Calendar not connected yet).",
+        text: r.travel_warning ? `${savedText} ${r.travel_warning.message}` : savedText,
         error: r.sync_state === "error",
+        warn: Boolean(r.travel_warning),
       });
     } catch (err) {
       setMsg({ text: (err as Error).message, error: true });
@@ -371,7 +373,7 @@ export function AppointmentsBoard({
       </div>
 
       {msg && (
-        <div className={`card mt-small ${msg.error ? "mt-warn" : ""}`} style={{ marginBottom: 12 }}>
+        <div className={`card mt-small ${msg.error || msg.warn ? "mt-warn" : ""}`} style={{ marginBottom: 12 }}>
           {msg.text}
         </div>
       )}
@@ -415,7 +417,8 @@ export function AppointmentsBoard({
             : "Inquiry-form requests with a date appear below as REQUEST (dashboard only while the calendar is view-only). "}
           Events added straight in Google Calendar show up here after a sync (automatic daily, and whenever you press the button;
           Google&apos;s feed can take a few minutes to update). No invitations are ever sent. Completed appointments with an address
-          feed the Mileage Tracker.
+          feed the Mileage Tracker. Business hours, days off, and the travel radius live in{" "}
+          <a href="/admin/settings/scheduling">Settings → Scheduling</a>.
         </div>
       </div>
 

@@ -83,14 +83,49 @@ Body: `{ "appointment_id": "…", "ready_for_upload": false }` or `{ "project_id
 The flag is also cleared automatically when the first photo is uploaded to the
 project's gallery (`refreshGalleryStatus`).
 
-## 4. Services to Invoice (Peter provides). WAITING ON P2
+## 4. Services to Invoice (Peter provides). READY (P2 / Contract G)
 
-Aileen reads `services (id, name, price_cents, currency)`. Please add the FK in `0002_booking.sql`:
+Pricing lives on the existing `public.services` catalog (`base_price_cents`, `currency`, default `usd`).
+Prices are **not** invented: current rows are $0 until Jackie fills them in on
+Settings > Services & job times (`/admin/settings/services`). Treat `price_cents = 0`
+as “not set,” not as a free service.
 
-```sql
-alter table projects add constraint projects_service_fk foreign key (service_id) references services(id);
-alter table projects add constraint projects_appointment_fk foreign key (appointment_id) references appointments(id);
+Aileen (or any other module) can read the catalog two ways:
+
+1. **Same app:** `import { listServiceCatalog, getServiceCatalogItem } from "@/lib/services"`.
+2. **HTTP:** `GET /api/services` and `GET /api/services/[id]`.
+
+Auth for the HTTP endpoints: signed-in admin session, **or** header
+`x-internal-secret` matching `INTERNAL_API_SECRET`. Query `?active=1` on the
+list endpoint returns only active services.
+
+Response shape (list wraps `{ services: [...] }`, one wraps `{ service: {...} }`):
+
+```json
+{
+  "id": "uuid",
+  "name": "Real Estate",
+  "description": null,
+  "category": "real_estate",
+  "price_cents": 0,
+  "base_price_cents": 0,
+  "currency": "usd",
+  "duration_minutes": 60,
+  "base_minutes": 60,
+  "prep_buffer_minutes": 0,
+  "active": true,
+  "sort_order": 6
+}
 ```
+
+`price_cents` is the contract field (alias of `base_price_cents`).
+`duration_minutes` is the catalog job length (alias of `base_minutes`).
+`prep_buffer_minutes` is added to that length (or to a passed estimate) when
+building recommended booking slots; it is not on-site time.
+
+The `projects.service_id` foreign key already exists (Aileen, 0013). The
+appointment FK is also in place. Migration for prep buffer, currency, and
+scheduling settings: `0014_scheduling_settings.sql`.
 
 ## 5. Marked photos to Watermark to Invoice and locked gallery. READY (P7 built)
 
@@ -252,11 +287,13 @@ confirmations).
   job-time rules: `base_minutes`, `uses_property_details`, `sqft_included`,
   `minutes_per_extra_1000_sqft`, `minutes_per_bedroom`, `minutes_per_bathroom`.
   `service_addons` holds add-ons with their own minutes/price.
-- **P2/P3:** please extend this table (e.g. `prep_buffer_minutes`) instead of
-  making a second services table. For the slot length use
-  `estimateJob()` from `@/lib/job-time` (same result the client saw) or
-  `projects.estimated_minutes`, which intake requests already have.
-- Admin UI: Settings > Services & job times (`/admin/settings/services`).
+- **P2:** extended this table with `prep_buffer_minutes` and `currency`
+  (migration `0014_scheduling_settings.sql`). No second services table.
+  Slot length is the job duration (`minutes` query, otherwise
+  `services.base_minutes`, or `estimateJob()` / `projects.estimated_minutes`
+  when the caller passes them) plus `prep_buffer_minutes`.
+- Admin UI: Settings > Services & job times (`/admin/settings/services`)
+  and Settings > Scheduling (`/admin/settings/scheduling`).
 - Public intake form: `/start` (`?embed=1` for iframes). It matches/creates
   the client and creates a `booked` project with `source = 'intake'`,
   `estimated_minutes` and `property_details`. Requests: Settings > Intake form.
@@ -333,14 +370,36 @@ views (TEMP badge and Google read-sync unchanged). The admin can:
   a soft remove (`deleted_at`); the row is kept.
 - **Reschedule or cancel** from the calendar/edit panel (cancel never deletes
   the appointment).
-- **Override a recommended slot:** if the chosen time is outside Mon–Sat 9am–5pm
-  Eastern, overlaps a block, or overlaps another appointment, the save is
-  rejected (HTTP 409) until the admin ticks "Override the recommended slots and
-  book this time anyway" (`appointments.slot_override`).
+- **Override a recommended slot:** if the chosen time is outside the hours
+  (or on a day off) from Settings > Scheduling, overlaps a block, or overlaps
+  another appointment (including the default buffer after each job), the save
+  is rejected (HTTP 409) until the admin ticks "Override the recommended slots
+  and book this time anyway" (`appointments.slot_override`).
+- A travel-radius **warning** (not a hard block) is returned on create/update
+  as `travel_warning` when the appointment address is farther than
+  `scheduling_settings.max_travel_miles` from the mileage home address. If
+  either value is unset, nothing is shown.
 
 ### Recommended slots for the booking / inquiry form
 
-`GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60` — public, no login.
-Returns only free `{ starts_at, ends_at }` times in the calendar timezone. No
-client names. Default hours: Monday–Saturday 9:00–17:00 America/New_York,
-Sunday closed, 30-minute starts. Migration: `0012_admin_calendar.sql`.
+`GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60&service_id=<uuid>` —
+public, no login. Returns only free `{ starts_at, ends_at }` times in the
+scheduling timezone. No client names. Hours, days off, the gap between jobs,
+and the start interval come from `public.scheduling_settings` (Settings >
+Scheduling), not from hardcoded Mon–Sat 9–5. When `service_id` is given, slot
+length is the service duration (or `minutes`, if also provided) plus that
+service's `prep_buffer_minutes`. Defaults if settings are missing remain
+Monday–Saturday 9:00–17:00 America/New_York, Sunday closed, 30-minute starts
+and a 30-minute gap. Migrations: `0012_admin_calendar.sql`,
+`0014_scheduling_settings.sql`.
+
+### Scheduling settings (Peter, P2 / Contract G). READY
+
+- Admin UI: Settings > Scheduling (`/admin/settings/scheduling`) and the
+  existing Services & job times page (prep buffer + price + deactivate).
+- `scheduling_settings` is a single row (`id = 1`): per-weekday hours, days
+  off (dates or inclusive ranges), `buffer_minutes` between jobs,
+  `slot_interval_minutes`, `max_travel_miles`, and timezone.
+- Travel radius is stored even when the mileage home address is not set yet.
+  The warning uses the existing mileage geocoder and a straight-line distance
+  when both a home address and a radius are present.

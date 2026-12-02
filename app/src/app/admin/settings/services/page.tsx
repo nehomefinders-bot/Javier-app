@@ -55,8 +55,18 @@ function ServiceFields({ s }: { s?: Service }) {
         <input name="base_minutes" type="number" min={0} step={5} defaultValue={s?.base_minutes ?? 60} required />
       </label>
       <label>
+        Prep buffer (minutes)
+        <input name="prep_buffer_minutes" type="number" min={0} step={5} defaultValue={s?.prep_buffer_minutes ?? 0} />
+      </label>
+      <label>
         Base price ($)
-        <input name="base_price_cents" inputMode="decimal" defaultValue={dollars(s?.base_price_cents ?? 0)} placeholder="0.00" />
+        <input name="base_price_cents" inputMode="decimal" defaultValue={dollars(s?.base_price_cents ?? 0)} placeholder="Leave 0 if not set" />
+      </label>
+      <label>
+        Currency
+        <select name="currency" defaultValue={(s?.currency ?? "usd").toLowerCase()}>
+          <option value="usd">USD</option>
+        </select>
       </label>
       <label>
         Order in list
@@ -92,7 +102,7 @@ function ServiceFields({ s }: { s?: Service }) {
 
       <label className="sv-check span-3">
         <input type="checkbox" name="active" defaultChecked={s?.active ?? true} />
-        Show this service on the intake form
+        Active — show on the intake form and in the services API. Uncheck to deactivate; existing projects are unchanged.
       </label>
     </div>
   );
@@ -116,7 +126,12 @@ export default async function ServicesPage({
       <div className="hero">
         <div>
           <h1>Services &amp; job times</h1>
-          <p>What you offer and how long each job takes. The intake form uses these rules to estimate time on site.</p>
+          <p>
+            What you offer, how long each job takes, the prep buffer used for booking slots, and the catalog price
+            read by invoices. Times already in the catalog are editable starting points. Prices left at $0 have not
+            been set yet — fill in the real amounts here; do not invent a final price.{" "}
+            <a href="/admin/settings/scheduling">Scheduling settings</a> control hours, days off, and travel radius.
+          </p>
         </div>
       </div>
       <SettingsTabs active="services" />
@@ -136,8 +151,10 @@ export default async function ServicesPage({
                 </span>
                 <span className="sv-sum">
                   {formatDuration(s.base_minutes)} base
+                  {(s.prep_buffer_minutes ?? 0) ? ` + ${s.prep_buffer_minutes} prep` : ""}
                   {s.uses_property_details ? " + size" : ""}
-                  {s.active ? "" : <span className="badge draft">hidden</span>}
+                  {s.base_price_cents ? ` · $${(s.base_price_cents / 100).toFixed(2)}` : " · price not set"}
+                  {s.active ? "" : <span className="badge draft">inactive</span>}
                   <span className="sv-edit">Edit</span>
                 </span>
               </summary>

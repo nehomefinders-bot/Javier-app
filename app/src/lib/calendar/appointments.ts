@@ -4,6 +4,7 @@ import { localDate } from "@/lib/mileage/plan";
 import { getCalendarConfig } from "./config";
 import { insertEvent, patchEvent, type GEvent } from "./google";
 import type { Appointment, AppointmentStatus } from "./types";
+import { checkTravelRadius, type TravelWarning } from "@/lib/scheduling/travel";
 
 export const APPOINTMENT_COLUMNS =
   "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, ready_for_upload, slot_override, override_note, created_at, updated_at, customer:customers(full_name, email, phone)";
@@ -205,7 +206,7 @@ async function assertSlotOrOverride(input: { starts_at: string; ends_at: string;
   if (check.allowed) return;
   if (input.slot_override) return;
   const why = check.reasons
-    .map((r) => (r === "blocked" ? "it falls in blocked-off time" : r === "conflict" ? "it overlaps another appointment" : "it is outside recommended hours (Mon–Sat 9am–5pm)"))
+    .map((r) => (r === "blocked" ? "it falls in blocked-off time" : r === "conflict" ? "it overlaps another appointment" : "it is outside business hours or on a day off"))
     .join(", and ");
   const err = new AppointmentError(`That time is not a recommended slot because ${why}. Book it anyway as an override, or pick a recommended time.`, 409);
   (err as AppointmentError & { reasons: string[] }).reasons = check.reasons;
@@ -250,7 +251,7 @@ export async function createAppointment(input: AppointmentInput, source: "admin"
   if (input.project_id) {
     await db.from("projects").update({ appointment_id: data.id }).eq("id", input.project_id).is("appointment_id", null);
   }
-  return pushAppointment(data.id);
+  return withTravelWarning(await pushAppointment(data.id));
 }
 
 export async function updateAppointment(id: string, patch: Partial<AppointmentInput>) {
@@ -282,7 +283,11 @@ export async function updateAppointment(id: string, patch: Partial<AppointmentIn
   }
   const { error } = await db.from("appointments").update({ ...clean, sync_state: "pending" }).eq("id", id);
   if (error) throw error;
-  return pushAppointment(id);
+  return withTravelWarning(await pushAppointment(id));
+}
+
+async function withTravelWarning<T extends { address?: string | null }>(row: T): Promise<T & { travel_warning: TravelWarning | null }> {
+  return { ...row, travel_warning: await checkTravelRadius(row.address) };
 }
 
 /** confirm (request -> scheduled), complete, cancel, reopen. Never deletes. */
@@ -311,7 +316,7 @@ export async function setAppointmentStatus(id: string, action: "confirm" | "comp
       .eq("id", data.project_id)
       .eq("status", "booked");
   }
-  return pushAppointment(id);
+  return withTravelWarning(await pushAppointment(id));
 }
 
 /**

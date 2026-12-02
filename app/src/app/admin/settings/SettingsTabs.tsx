@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   ["profile", "Business Profile", "/admin/settings"],
   ["services", "Services & job times", "/admin/settings/services"],
+  ["scheduling", "Scheduling", "/admin/settings/scheduling"],
   ["intake", "Intake form", "/admin/settings/intake"],
   ["watermark", "Watermark", "/admin/settings/watermark"],
 ] as const;

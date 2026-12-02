@@ -26,7 +26,9 @@ const serviceSchema = z.object({
     .transform((v) => (v ? v : null)),
   category: z.enum(CATEGORIES),
   base_price_cents: money,
+  currency: z.preprocess((v) => String(v ?? "usd").trim().toLowerCase() || "usd", z.string().min(3).max(8)),
   base_minutes: int(24 * 60),
+  prep_buffer_minutes: int(24 * 60),
   uses_property_details: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   sqft_included: int(100_000),
   minutes_per_extra_1000_sqft: int(600),
@@ -58,7 +60,7 @@ function fail(msg: string, anchor = ""): never {
 }
 
 const SERVICE_KEYS = [
-  "name", "description", "category", "base_price_cents", "base_minutes", "uses_property_details",
+  "name", "description", "category", "base_price_cents", "currency", "base_minutes", "prep_buffer_minutes", "uses_property_details",
   "sqft_included", "minutes_per_extra_1000_sqft", "minutes_per_bedroom", "minutes_per_bathroom", "sort_order", "active",
 ];
 const ADDON_KEYS = ["name", "description", "minutes", "price_cents", "category", "sort_order", "active"];
