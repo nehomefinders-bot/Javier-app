@@ -137,7 +137,10 @@ export const INVOICES_ITEM: NavItem = {
 const docsIndex = BASE.findIndex((i) => i.key === "docs");
 const clientsIndex = BASE.findIndex((i) => i.key === "clients");
 
-export const NAV_ITEMS: NavItem[] = [
+/** Sidebar keys hidden for now. Empty this array to restore them. */
+export const HIDDEN_NAV: readonly string[] = ["marketing", "payroll", "insurance", "docs", "sop"];
+
+const ALL_NAV_ITEMS: NavItem[] = [
   ...BASE.slice(0, clientsIndex + 1),
   INVOICES_ITEM,
   ...BASE.slice(clientsIndex + 1, docsIndex + 1),
@@ -145,5 +148,7 @@ export const NAV_ITEMS: NavItem[] = [
   ...BASE.slice(docsIndex + 1),
   SETTINGS_ITEM,
 ];
+
+export const NAV_ITEMS: NavItem[] = ALL_NAV_ITEMS.filter((item) => !HIDDEN_NAV.includes(item.key));
 
 export const CAMERA_SVG = "<path d=\"M3 8h4l2-3h6l2 3h4v12H3z\"/><circle cx=\"12\" cy=\"13.5\" r=\"4\"/>";

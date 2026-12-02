@@ -72,6 +72,16 @@
       btn.appendChild(dot);
     });
 
+    // Keep temporarily hidden sidebar items hidden (HIDDEN_NAV in src/index.html).
+    // Click handlers remain so /?s=marketing (and similar) still open the section.
+    var hidden = window.HIDDEN_NAV || ["marketing", "payroll", "insurance", "docs", "sop"];
+    hidden.forEach(function (k) {
+      document.querySelectorAll('.sidebar .nav [data-k="' + k + '"]').forEach(function (el) {
+        el.hidden = true;
+        el.style.display = "none";
+      });
+    });
+
     // Open a section from ?s= by pressing that sidebar button, so items with
     // their own handlers (SOP, Contracts, Demo proof...) work too.
     var s = new URLSearchParams(window.location.search).get("s");
