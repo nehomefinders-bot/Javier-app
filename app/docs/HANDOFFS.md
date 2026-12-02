@@ -496,3 +496,43 @@ in code):
    and review the daily cap (default 200).
 
 Local development: same variable in `.env.local` (see `.env.example`).
+
+### Public booking form (Peter, P1 / Contracts D, A)
+
+`/start` is the public "Check your date" form. After the customer chooses
+service(s) (and a property address when the service needs one) and a date,
+it loads open times from `GET /api/appointments/slots` for that day. Times
+are shown in Eastern. The date picker looks 14 days ahead. If a day has no
+open times, the form says so and invites another date. If slots cannot be
+loaded, the customer can still send a date request (no timed appointment)
+and the copy makes that clear.
+
+On submit the server re-validates the slot, then creates a customer, a
+project (status Booked), an intake row, and a real appointment via the P3
+path (no slot override). The appointment is `requested` unless
+**Auto-confirm online bookings** is on in Settings > Notifications, in
+which case it is `scheduled`. Customer email wording matches that
+("request received" vs "confirmed"). A 409 / overlap returns
+"That time was just taken, please pick another." and the form reloads
+times. When a timed slot is booked, the all-day inquiry REQUEST is not
+also created. `POST /api/bookings` is the same save path as the form.
+
+**Email (Resend):** `RESEND_API_KEY` and optional `EMAIL_FROM` (default
+`Javier Rosa Photography <onboarding@resend.dev>`). The customer gets a
+confirmation (service, date/time Eastern, address, what happens next,
+reply-to the admin notification address). The admin gets a notice at
+Settings > Notifications (default `nehomefinders@gmail.com`) with a link
+to `/admin/appointments`. Email failure never fails the booking; status is
+stored on `email_log` and on the appointment (`sent`, `partial`, `failed`,
+or `skipped_no_key`) and shown on the Appointments board. With no key,
+emails are skipped and marked "not sent (no key)".
+
+**Important:** `onboarding@resend.dev` can only deliver to the Resend
+account owner's email. To email real customers, verify a domain in Resend
+and set `EMAIL_FROM` to an address on that domain (local `.env.local` and
+Vercel Preview + Production).
+
+New settings (Settings > Notifications): notification email and
+auto-confirm (default off). Migration: `0020_public_booking.sql`. Timed
+`requested` appointments now count as busy (all-day inquiry holds still
+do not block a clock time).

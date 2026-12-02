@@ -5,7 +5,7 @@ import { hashIp, intakeSchema, IntakeError, submitIntake, type IntakeResult } fr
 
 export type SubmitState =
   | { ok: true; result: IntakeResult }
-  | { ok: false; error: string; field?: string };
+  | { ok: false; error: string; field?: string; code?: string };
 
 /** Public: the intake form posts its answers here as JSON. */
 export async function submitIntakeAction(json: string): Promise<SubmitState> {
@@ -30,7 +30,7 @@ export async function submitIntakeAction(json: string): Promise<SubmitState> {
   try {
     return { ok: true, result: await submitIntake(parsed.data, hashIp(ip)) };
   } catch (e) {
-    if (e instanceof IntakeError) return { ok: false, error: e.message };
+    if (e instanceof IntakeError) return { ok: false, error: e.message, code: e.code };
     console.error("intake submit failed", e);
     return { ok: false, error: "We couldn't send your request. Please try again in a minute." };
   }

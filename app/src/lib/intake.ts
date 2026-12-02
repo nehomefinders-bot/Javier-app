@@ -4,17 +4,30 @@ import { z } from "zod";
 import { matchOrCreateCustomer } from "@/lib/customers";
 import { estimateMany, type AddonRule, type Estimate, type ServiceRule } from "@/lib/job-time";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createRequestFromIntake } from "@/lib/calendar/appointments";
+import { AppointmentError, createAppointment, createRequestFromIntake } from "@/lib/calendar/appointments";
+import { explainSlot } from "@/lib/calendar/slots";
+import { getSchedulingSettings } from "@/lib/scheduling/settings";
+import { publicSiteUrl, sendBookingEmails } from "@/lib/email/send";
+import { formatEastern } from "@/lib/email/templates";
+import {
+  SLOT_TAKEN_MESSAGE,
+  isoPair,
+  isOverlapError,
+  slotRevalidation,
+  slotRevalidationMessage,
+} from "@/lib/booking/validate";
 
 /**
- * Client intake form (public, no login).
+ * Public inquiry / booking form (no login).
  * Submitting: match or create the client by email, create a project with
- * the property details and the job-time estimate, and keep the raw answers
- * in intake_submissions for the admin to review.
+ * status Booked, keep the raw answers in intake_submissions, and — when a
+ * time slot is chosen — create a real appointment (requested unless
+ * auto-confirm is on). Emails are attempted after a successful save and
+ * never fail the booking.
  */
 
 const SERVICE_COLS =
-  "id, name, description, category, base_price_cents, base_minutes, uses_property_details, sqft_included, minutes_per_extra_1000_sqft, minutes_per_bedroom, minutes_per_bathroom";
+  "id, name, description, category, base_price_cents, base_minutes, prep_buffer_minutes, uses_property_details, sqft_included, minutes_per_extra_1000_sqft, minutes_per_bedroom, minutes_per_bathroom";
 const ADDON_COLS = "id, name, description, minutes, price_cents, category";
 
 export async function getCatalog(): Promise<{ services: ServiceRule[]; addons: AddonRule[] }> {
@@ -38,6 +51,12 @@ const text = (max: number) =>
     .max(max)
     .optional()
     .transform((v) => (v ? v : null));
+const iso = z
+  .string()
+  .trim()
+  .optional()
+  .or(z.literal(""))
+  .transform((v) => (v ? v : null));
 
 export const GUEST_COUNTS = ["Just us two", "Under 50", "50 to 100", "100 to 150", "150 to 200", "200+"] as const;
 export const HEARD_ABOUT = ["Instagram", "Facebook", "Google", "A friend or family member", "Wedding venue / vendor", "Real estate agent", "Past client", "Other"] as const;
@@ -54,11 +73,12 @@ export const intakeSchema = z.object({
     .optional()
     .or(z.literal(""))
     .transform((v) => (v ? v : null)),
+  starts_at: iso,
+  ends_at: iso,
   venue: text(300),
   guest_count: text(40),
   heard_about: text(120),
   plans: z.string().trim().min(1, "Tell us a little about your plans").max(4000),
-  // Real estate only
   property_address: text(500),
   property_type: text(40),
   sqft: num(100_000),
@@ -66,7 +86,6 @@ export const intakeSchema = z.object({
   bathrooms: num(50),
   occupancy: text(20),
   addon_ids: z.array(z.string().uuid()).max(20).default([]),
-  // Spam trap: real people never see or fill this
   website: z.string().max(0).optional(),
 });
 export type IntakeInput = z.infer<typeof intakeSchema>;
@@ -75,6 +94,7 @@ export class IntakeError extends Error {
   constructor(
     message: string,
     public status = 400,
+    public code?: string,
   ) {
     super(message);
   }
@@ -92,6 +112,10 @@ export interface IntakeResult {
   estimate: Estimate;
   serviceName: string;
   firstName: string;
+  whenLabel: string | null;
+  autoConfirmed: boolean;
+  emailSent: boolean;
+  bookingKind: "slot" | "request" | "inquiry";
 }
 
 export async function submitIntake(input: IntakeInput, ipHash: string | null): Promise<IntakeResult> {
@@ -124,11 +148,15 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
     chosenAddons,
   );
   const serviceNames = chosenServices.map((s) => s.name);
+  const settings = await getSchedulingSettings();
+  const autoConfirm = Boolean(settings.auto_confirm_online_bookings);
 
   const details = {
     services: serviceNames,
     partner_name: input.partner_name,
     event_date: input.event_date,
+    starts_at: input.starts_at,
+    ends_at: input.ends_at,
     venue: input.venue,
     guest_count: input.guest_count,
     property_type: needsProperty ? input.property_type : null,
@@ -146,7 +174,20 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
   const address = (needsProperty ? input.property_address : input.venue) ?? null;
   const people = input.partner_name ? `${input.name} & ${input.partner_name}` : input.name;
 
-  // Client + project (status Booked) via the shared customer API
+  const slotTimes = input.starts_at && input.ends_at ? isoPair(input.starts_at, input.ends_at) : null;
+  if (input.starts_at || input.ends_at) {
+    if (!slotTimes) throw new IntakeError("Please choose a valid start and end time.", 422);
+    const check = await explainSlot({
+      startsAt: slotTimes.starts,
+      endsAt: slotTimes.ends,
+      address,
+    });
+    const verdict = slotRevalidation(check);
+    if (verdict !== "ok") {
+      throw new IntakeError(slotRevalidationMessage(verdict) ?? SLOT_TAKEN_MESSAGE, 409, verdict === "taken" ? "slot_taken" : "slot_unavailable");
+    }
+  }
+
   const { customer_id, project_id } = await matchOrCreateCustomer({
     name: input.name,
     email: input.email,
@@ -178,28 +219,104 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
 
   const { website: _honeypot, ...answers } = input;
   void _honeypot;
-  await db.from("intake_submissions").insert({
-    service_id: chosenServices[0].id,
-    customer_id,
-    project_id,
-    answers: { ...answers, services: serviceNames, address },
-    estimated_minutes: estimate.minutes,
-    ip_hash: ipHash,
-  });
+  const { data: submission, error: subError } = await db
+    .from("intake_submissions")
+    .insert({
+      service_id: chosenServices[0].id,
+      customer_id,
+      project_id,
+      answers: { ...answers, services: serviceNames, address },
+      estimated_minutes: estimate.minutes,
+      ip_hash: ipHash,
+    })
+    .select("id")
+    .single();
+  if (subError) console.warn("intake_submissions insert", subError.message);
+  const submissionId = submission?.id ?? null;
 
-  // Calendar sync (Peter, P5): a preferred date becomes a "REQUEST" all-day
-  // event on the connected Google Calendar (TEMP: New England Home Finders'
-  // calendar). Never throws, so the form can't fail because of the calendar.
-  await createRequestFromIntake({
-    customer_id,
-    project_id,
-    service_id: chosenServices[0].id,
-    service_name: serviceNames.join(" + "),
-    people,
-    event_date: input.event_date,
-    address,
-    estimated_minutes: estimate.minutes,
-  });
+  let appointmentId: string | null = null;
+  let bookingKind: IntakeResult["bookingKind"] = "inquiry";
+  let whenLabel: string | null = dateLabel;
 
-  return { estimate, serviceName: serviceNames.join(" + "), firstName: input.name.split(/\s+/)[0] };
+  if (slotTimes) {
+    bookingKind = "slot";
+    whenLabel = formatEastern(slotTimes.starts.toISOString());
+    try {
+      const appt = await createAppointment(
+        {
+          title,
+          service_name: serviceNames.join(" + "),
+          service_id: chosenServices[0].id,
+          customer_id,
+          project_id,
+          starts_at: slotTimes.starts.toISOString(),
+          ends_at: slotTimes.ends.toISOString(),
+          all_day: false,
+          address,
+          notes: input.plans,
+          status: autoConfirm ? "scheduled" : "requested",
+        },
+        "booking",
+      );
+      appointmentId = appt.id;
+      if (submissionId) {
+        await db.from("appointments").update({ intake_submission_id: submissionId }).eq("id", appointmentId);
+      }
+    } catch (e) {
+      if (isOverlapError(e) || (e instanceof AppointmentError && e.status === 409)) {
+        throw new IntakeError(SLOT_TAKEN_MESSAGE, 409, "slot_taken");
+      }
+      throw e;
+    }
+  } else if (input.event_date) {
+    bookingKind = "request";
+    whenLabel = formatEastern(`${input.event_date}T12:00:00-05:00`, true);
+    const req = await createRequestFromIntake({
+      customer_id,
+      project_id,
+      service_id: chosenServices[0].id,
+      service_name: serviceNames.join(" + "),
+      people,
+      event_date: input.event_date,
+      address,
+      estimated_minutes: estimate.minutes,
+    });
+    appointmentId = req && typeof req === "object" && "id" in req ? String((req as { id: string }).id) : null;
+  }
+
+  let emailSent = false;
+  try {
+    const mail = await sendBookingEmails({
+      customerName: input.name,
+      customerEmail: input.email,
+      customerPhone: input.phone,
+      serviceName: serviceNames.join(" + "),
+      whenLabel: whenLabel ?? "Date and time to be confirmed",
+      address,
+      notes: input.plans,
+      autoConfirmed: bookingKind === "slot" && autoConfirm,
+      adminUrl: `${publicSiteUrl()}/admin/appointments`,
+      replyTo: settings.notification_email,
+      adminEmailTo: settings.notification_email,
+      appointmentId,
+      submissionId,
+    });
+    emailSent = mail.customerEmailed;
+    if (appointmentId) await db.from("appointments").update({ email_status: mail.status }).eq("id", appointmentId);
+    if (submissionId) await db.from("intake_submissions").update({ email_status: mail.status }).eq("id", submissionId);
+  } catch (e) {
+    console.error("booking email wrapper failed", e);
+    if (appointmentId) await db.from("appointments").update({ email_status: "failed" }).eq("id", appointmentId).then(() => null, () => null);
+    if (submissionId) await db.from("intake_submissions").update({ email_status: "failed" }).eq("id", submissionId).then(() => null, () => null);
+  }
+
+  return {
+    estimate,
+    serviceName: serviceNames.join(" + "),
+    firstName: input.name.split(/\s+/)[0],
+    whenLabel,
+    autoConfirmed: bookingKind === "slot" && autoConfirm,
+    emailSent,
+    bookingKind,
+  };
 }

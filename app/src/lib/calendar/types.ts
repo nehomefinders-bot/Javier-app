@@ -24,6 +24,7 @@ export interface Appointment {
   ready_for_upload: boolean;
   slot_override: boolean;
   override_note: string | null;
+  email_status?: string | null;
   created_at: string;
   updated_at: string;
   customer?: { full_name: string; email: string; phone: string | null } | null;

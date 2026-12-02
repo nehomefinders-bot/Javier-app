@@ -34,6 +34,8 @@ export interface SchedulingSettings {
   default_travel_minutes: number;
   use_google_maps: boolean;
   google_routes_daily_cap: number;
+  notification_email: string;
+  auto_confirm_online_bookings: boolean;
   updated_at: string | null;
 }
 
@@ -81,6 +83,8 @@ function normalize(row: {
   default_travel_minutes?: number | null;
   use_google_maps?: boolean | null;
   google_routes_daily_cap?: number | null;
+  notification_email?: string | null;
+  auto_confirm_online_bookings?: boolean | null;
   updated_at?: string | null;
 }): SchedulingSettings {
   const miles = row.max_travel_miles == null || row.max_travel_miles === "" ? null : Number(row.max_travel_miles);
@@ -95,6 +99,8 @@ function normalize(row: {
     default_travel_minutes: Math.min(Math.max(row.default_travel_minutes ?? 30, 0), 24 * 60),
     use_google_maps: row.use_google_maps !== false,
     google_routes_daily_cap: Math.min(Math.max(row.google_routes_daily_cap ?? 200, 0), 100_000),
+    notification_email: (row.notification_email ?? "nehomefinders@gmail.com").trim() || "nehomefinders@gmail.com",
+    auto_confirm_online_bookings: Boolean(row.auto_confirm_online_bookings),
     updated_at: row.updated_at ?? null,
   };
 }
@@ -149,6 +155,8 @@ export async function updateSchedulingSettings(
     default_travel_minutes: patch.default_travel_minutes ?? current.default_travel_minutes,
     use_google_maps: patch.use_google_maps ?? current.use_google_maps,
     google_routes_daily_cap: patch.google_routes_daily_cap ?? current.google_routes_daily_cap,
+    notification_email: patch.notification_email ?? current.notification_email,
+    auto_confirm_online_bookings: patch.auto_confirm_online_bookings ?? current.auto_confirm_online_bookings,
   });
   const db = createAdminClient();
   const hoursJson: Record<string, DayHours> = {};
@@ -166,6 +174,8 @@ export async function updateSchedulingSettings(
       default_travel_minutes: next.default_travel_minutes,
       use_google_maps: next.use_google_maps,
       google_routes_daily_cap: next.google_routes_daily_cap,
+      notification_email: next.notification_email,
+      auto_confirm_online_bookings: next.auto_confirm_online_bookings,
     })
     .select("*")
     .single();

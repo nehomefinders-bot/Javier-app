@@ -295,6 +295,10 @@ export function AppointmentsBoard({
             {a.ready_for_upload && <span className="ap-chip ready">Ready for upload</span>}
             {a.slot_override && <span className="ap-chip warn">Slot override</span>}
             {a.status === "cancelled" && <span className="ap-chip muted">Cancelled</span>}
+            {a.email_status === "sent" && <span className="ap-chip muted">Email sent</span>}
+            {a.email_status === "partial" && <span className="ap-chip warn">Email partial</span>}
+            {a.email_status === "failed" && <span className="ap-chip err">Email failed</span>}
+            {a.email_status === "skipped_no_key" && <span className="ap-chip muted">Email not sent (no key)</span>}
             {syncChip(a)}
             {a.google_html_link && (
               <a href={a.google_html_link} target="_blank" rel="noreferrer">

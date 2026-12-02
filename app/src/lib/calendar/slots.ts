@@ -127,7 +127,7 @@ export async function busySpans(
     .select("id, title, starts_at, ends_at, all_day, status, address, source")
     .gte("ends_at", from.toISOString())
     .lte("starts_at", to.toISOString())
-    .in("status", ["scheduled", "completed"])
+    .in("status", ["scheduled", "completed", "requested"])
     .limit(2000);
   const spans: TimeSpan[] = blocks.map((b) => ({
     start: new Date(b.starts_at),
@@ -139,6 +139,8 @@ export async function busySpans(
   const jobs: BusyJob[] = [];
   for (const a of appts ?? []) {
     if (exceptId && a.id === exceptId) continue;
+    // All-day inquiry holds do not block a clock time.
+    if (a.status === "requested" && a.all_day) continue;
     const start = new Date(a.starts_at);
     const end = new Date(a.ends_at);
     spans.push({

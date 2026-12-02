@@ -7,7 +7,7 @@ import type { Appointment, AppointmentStatus } from "./types";
 import { checkTravelRadius, type TravelWarning } from "@/lib/scheduling/travel";
 
 export const APPOINTMENT_COLUMNS =
-  "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, ready_for_upload, slot_override, override_note, created_at, updated_at, customer:customers(full_name, email, phone)";
+  "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, ready_for_upload, slot_override, override_note, email_status, created_at, updated_at, customer:customers(full_name, email, phone)";
 
 export class AppointmentError extends Error {
   constructor(message: string, public status = 400) {
