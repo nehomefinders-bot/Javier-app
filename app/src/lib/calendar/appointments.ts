@@ -6,7 +6,7 @@ import { insertEvent, patchEvent, type GEvent } from "./google";
 import type { Appointment, AppointmentStatus } from "./types";
 
 export const APPOINTMENT_COLUMNS =
-  "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, created_at, updated_at, customer:customers(full_name, email, phone)";
+  "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, ready_for_upload, slot_override, override_note, created_at, updated_at, customer:customers(full_name, email, phone)";
 
 export class AppointmentError extends Error {
   constructor(message: string, public status = 400) {
@@ -28,19 +28,76 @@ export async function listAppointments(opts: { from: Date; to: Date }): Promise<
 }
 
 /** Handoff 2: shared read for the dashboard, profile history and portal. */
-export async function getUpcomingAppointments({ from, to, customerId }: { from: Date; to: Date; customerId?: string }) {
+export async function getUpcomingAppointments({
+  from,
+  to,
+  customerId,
+  readyForUpload,
+  limit = 100,
+}: {
+  from: Date;
+  to: Date;
+  customerId?: string;
+  readyForUpload?: boolean;
+  limit?: number;
+}) {
   const db = createAdminClient();
   let q = db
     .from("appointments")
-    .select("id, project_id, customer_id, service_name, starts_at, ends_at, address, status")
+    .select("id, title, project_id, customer_id, service_name, starts_at, ends_at, all_day, address, status, ready_for_upload")
     .gte("starts_at", from.toISOString())
     .lte("starts_at", to.toISOString())
     .neq("status", "cancelled")
-    .order("starts_at");
+    .order("starts_at")
+    .limit(Math.min(Math.max(limit, 1), 200));
   if (customerId) q = q.eq("customer_id", customerId);
+  if (readyForUpload === true) q = q.eq("ready_for_upload", true);
+  if (readyForUpload === false) q = q.eq("ready_for_upload", false);
   const { data, error } = await q;
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    type: row.service_name,
+    service_name: row.service_name,
+    title: row.title,
+    starts_at: row.starts_at,
+    ends_at: row.ends_at,
+    all_day: row.all_day,
+    status: row.status,
+    customer_id: row.customer_id,
+    project_id: row.project_id,
+    address: row.address,
+    ready_for_upload: Boolean(row.ready_for_upload),
+  }));
+}
+
+/** Aileen calls this when a gallery is created, so the job leaves the upload queue. */
+export async function clearReadyForUpload(opts: { appointmentId?: string; projectId?: string }) {
+  if (!opts.appointmentId && !opts.projectId) {
+    throw new AppointmentError("Pass appointment_id or project_id");
+  }
+  const db = createAdminClient();
+  if (opts.appointmentId) {
+    const { data, error } = await db
+      .from("appointments")
+      .update({ ready_for_upload: false })
+      .eq("id", opts.appointmentId)
+      .select("id, project_id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new AppointmentError("Appointment not found", 404);
+    if (data.project_id) await db.from("projects").update({ ready_for_upload: false }).eq("id", data.project_id);
+    return { appointment_id: data.id, project_id: data.project_id, ready_for_upload: false };
+  }
+  const { data, error } = await db
+    .from("appointments")
+    .update({ ready_for_upload: false })
+    .eq("project_id", opts.projectId!)
+    .eq("ready_for_upload", true)
+    .select("id");
+  if (error) throw error;
+  await db.from("projects").update({ ready_for_upload: false }).eq("id", opts.projectId!);
+  return { project_id: opts.projectId, appointments_cleared: (data ?? []).length, ready_for_upload: false };
 }
 
 function prefix(status: AppointmentStatus) {
@@ -135,11 +192,30 @@ export interface AppointmentInput {
   address?: string | null;
   notes?: string | null;
   status?: AppointmentStatus;
+  /** Book or move a time that recommended slots would hide (admin only). */
+  slot_override?: boolean;
+  override_note?: string | null;
+}
+
+
+async function assertSlotOrOverride(input: { starts_at: string; ends_at: string; all_day?: boolean; slot_override?: boolean }, exceptId?: string) {
+  if (input.all_day) return;
+  const { explainSlot } = await import("./slots");
+  const check = await explainSlot({ startsAt: new Date(input.starts_at), endsAt: new Date(input.ends_at), exceptId });
+  if (check.allowed) return;
+  if (input.slot_override) return;
+  const why = check.reasons
+    .map((r) => (r === "blocked" ? "it falls in blocked-off time" : r === "conflict" ? "it overlaps another appointment" : "it is outside recommended hours (Mon–Sat 9am–5pm)"))
+    .join(", and ");
+  const err = new AppointmentError(`That time is not a recommended slot because ${why}. Book it anyway as an override, or pick a recommended time.`, 409);
+  (err as AppointmentError & { reasons: string[] }).reasons = check.reasons;
+  throw err;
 }
 
 export async function createAppointment(input: AppointmentInput, source: "admin" | "intake" | "booking" = "admin") {
   const db = createAdminClient();
   if (new Date(input.ends_at) < new Date(input.starts_at)) throw new AppointmentError("End time is before the start time");
+  await assertSlotOrOverride(input);
   let title = input.title?.trim();
   if (!title) {
     let who: string | null = null;
@@ -163,6 +239,8 @@ export async function createAppointment(input: AppointmentInput, source: "admin"
       address: input.address ?? null,
       notes: input.notes ?? null,
       status: input.status ?? "scheduled",
+      slot_override: Boolean(input.slot_override),
+      override_note: input.slot_override ? (input.override_note ?? "Admin overrode a recommended slot") : null,
       source,
       sync_state: "pending",
     })
@@ -185,6 +263,23 @@ export async function updateAppointment(id: string, patch: Partial<AppointmentIn
   if (clean.starts_at && clean.ends_at && new Date(String(clean.ends_at)) < new Date(String(clean.starts_at))) {
     throw new AppointmentError("End time is before the start time");
   }
+  if (clean.starts_at || clean.ends_at) {
+    const { data: current } = await db.from("appointments").select("starts_at, ends_at, all_day").eq("id", id).single();
+    if (!current) throw new AppointmentError("Appointment not found", 404);
+    await assertSlotOrOverride(
+      {
+        starts_at: String(clean.starts_at ?? current.starts_at),
+        ends_at: String(clean.ends_at ?? current.ends_at),
+        all_day: ("all_day" in clean ? Boolean(clean.all_day) : current.all_day),
+        slot_override: patch.slot_override,
+      },
+      id,
+    );
+    if (patch.slot_override) {
+      clean.slot_override = true;
+      clean.override_note = patch.override_note ?? "Admin overrode a recommended slot when rescheduling";
+    }
+  }
   const { error } = await db.from("appointments").update({ ...clean, sync_state: "pending" }).eq("id", id);
   if (error) throw error;
   return pushAppointment(id);
@@ -201,6 +296,7 @@ export async function setAppointmentStatus(id: string, action: "confirm" | "comp
       status,
       sync_state: "pending",
       completed_at: action === "complete" ? new Date().toISOString() : null,
+      ready_for_upload: action === "complete",
     })
     .eq("id", id)
     .select("project_id")
@@ -208,9 +304,10 @@ export async function setAppointmentStatus(id: string, action: "confirm" | "comp
   if (error || !data) throw new AppointmentError("Appointment not found", 404);
   // Handoff 3: "mark complete" moves the project to Shot and into the upload queue
   if (action === "complete" && data.project_id) {
+    await db.from("projects").update({ ready_for_upload: true }).eq("id", data.project_id);
     await db
       .from("projects")
-      .update({ status: "shot", ready_for_upload: true })
+      .update({ status: "shot" })
       .eq("id", data.project_id)
       .eq("status", "booked");
   }

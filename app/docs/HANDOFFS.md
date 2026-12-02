@@ -25,27 +25,63 @@ Over HTTP: `POST /api/customers/match-or-create` with header
 - Always creates a new project with status `booked`.
 - Returns `422` with field errors for bad input.
 
-## 2. Appointments to Dashboard (Peter provides). READY (appointments table + calendar sync)
+## 2. Appointments to Dashboard (Peter provides). READY (P6 feed + admin calendar)
 
-Aileen needs: `getUpcomingAppointments({ from, to, customerId? })` returning
-`{ id, project_id, customer_id, service_name, starts_at, ends_at, address, status }[]`.
+Aileen needs: `getUpcomingAppointments({ from, to, customerId?, readyForUpload?, limit? })`
+returning `{ id, type, service_name, title, starts_at, ends_at, all_day, status, customer_id, project_id, address, ready_for_upload }[]`.
 Used on the dashboard and in the customer profile's "Appointment history" section.
+(`type` is the same as `service_name`.) Cancelled appointments are left out.
 
-Built: `getUpcomingAppointments` in `src/lib/calendar/appointments.ts` (server-only).
-`status` is one of `requested | scheduled | completed | cancelled` (cancelled is
-left out of that list). Table `appointments` (migration 0008); customers can read
-their own rows through RLS (`appointments_own`).
+HTTP feed: `GET /api/appointments/upcoming?days=14&limit=50&ready_for_upload=1`
+(optional `from` / `to` ISO timestamps). Auth: signed-in admin, or header
+`x-internal-secret: $INTERNAL_API_SECRET`.
 
-## 3. Job complete to Upload queue (Peter writes, Aileen reads). CONTRACT SET
-
-When Peter marks an appointment complete, he updates the linked project
-(built: Appointments page > "Mark complete", only moves projects still in `booked`):
-
-```sql
-update projects set status = 'shot', ready_for_upload = true where id = :project_id;
+```json
+{
+  "from": "…",
+  "to": "…",
+  "count": 2,
+  "appointments": [
+    {
+      "id": "…",
+      "type": "Real Estate Photos",
+      "service_name": "Real Estate Photos",
+      "title": "Real Estate Photos – 12 Elm St",
+      "starts_at": "2026-12-10T15:00:00.000Z",
+      "ends_at": "2026-12-10T17:00:00.000Z",
+      "all_day": false,
+      "status": "scheduled",
+      "customer_id": "…",
+      "project_id": "…",
+      "address": "12 Elm St, Fall River, MA",
+      "ready_for_upload": false
+    }
+  ]
+}
 ```
 
+Built: `getUpcomingAppointments` in `src/lib/calendar/appointments.ts`. Table
+`appointments` (migrations 0008, 0012); customers can read their own rows through
+RLS (`appointments_own`).
+
+## 3. Job complete to Upload queue (Peter writes, Aileen reads). READY (P6)
+
+When the admin marks an appointment complete (Appointments page, or the edit
+panel): the appointment gets `status = 'completed'` and `ready_for_upload = true`,
+the linked project gets `ready_for_upload = true`, and if the project is still
+`booked` its status becomes `shot`. Mileage auto-log still runs.
+
 The A5 gallery queue lists `projects where ready_for_upload and status = 'shot'`.
+The Appointments page can also filter by "Ready for upload".
+
+Aileen can clear the flag when a gallery is created:
+
+`POST /api/appointments/ready-for-upload`
+Auth: signed-in admin, or `x-internal-secret: $INTERNAL_API_SECRET`.
+Body: `{ "appointment_id": "…", "ready_for_upload": false }` or `{ "project_id": "…", "ready_for_upload": false }`.
+
+The flag is also cleared automatically when the first photo is uploaded to the
+project's gallery (`refreshGalleryStatus`).
 
 ## 4. Services to Invoice (Peter provides). WAITING ON P2
 
@@ -285,3 +321,26 @@ How it flows:
 nehomefinders@gmail.com) and `GOOGLE_CALENDAR_ID` are set in Vercel, so the app runs in
 `ics` mode: Google → dashboard only. Dashboard-made appointments and inquiry requests stay
 in the dashboard until `GOOGLE_SERVICE_ACCOUNT_JSON` is added (then it switches to two-way).
+
+
+## Admin calendar, blocked time and recommended slots (Peter, P6). READY
+
+The Appointments page (`/admin/appointments`) has Day, Week, Month and Agenda
+views (TEMP badge and Google read-sync unchanged). The admin can:
+
+- **Block time** (creates an `availability_blocks` row). Blocks show on the
+  calendar and are omitted from recommended booking slots. Removing a block is
+  a soft remove (`deleted_at`); the row is kept.
+- **Reschedule or cancel** from the calendar/edit panel (cancel never deletes
+  the appointment).
+- **Override a recommended slot:** if the chosen time is outside Mon–Sat 9am–5pm
+  Eastern, overlaps a block, or overlaps another appointment, the save is
+  rejected (HTTP 409) until the admin ticks "Override the recommended slots and
+  book this time anyway" (`appointments.slot_override`).
+
+### Recommended slots for the booking / inquiry form
+
+`GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60` — public, no login.
+Returns only free `{ starts_at, ends_at }` times in the calendar timezone. No
+client names. Default hours: Monday–Saturday 9:00–17:00 America/New_York,
+Sunday closed, 30-minute starts. Migration: `0012_admin_calendar.sql`.

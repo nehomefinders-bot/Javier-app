@@ -346,6 +346,8 @@ export async function refreshGalleryStatus(galleryId: string): Promise<void> {
       .eq("id", gallery.project_id)
       .in("status", ["booked", "shot"]);
     await db.from("projects").update({ ready_for_upload: false }).eq("id", gallery.project_id);
+    // P6: leave the appointments "Ready for upload" queue once a gallery has photos
+    await db.from("appointments").update({ ready_for_upload: false }).eq("project_id", gallery.project_id).eq("ready_for_upload", true);
   } else if (!hasPhotos && gallery.delivery_status === "uploaded") {
     await db.from("galleries").update({ delivery_status: "not_uploaded" }).eq("id", galleryId);
   }

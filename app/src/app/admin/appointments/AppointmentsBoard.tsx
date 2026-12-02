@@ -2,15 +2,25 @@
 
 import { useMemo, useState } from "react";
 import type { PublicCalendarConfig } from "@/lib/calendar/config";
-import type { Appointment, CalendarSyncSummary } from "@/lib/calendar/types";
+import type { Appointment, AvailabilityBlock, CalendarSyncSummary } from "@/lib/calendar/types";
 import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
 import { CalendarView } from "./CalendarView";
 
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public reasons?: string[],
+  ) {
+    super(message);
+  }
+}
+
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status, body.reasons);
   return body as T;
 }
 
@@ -41,23 +51,30 @@ interface Form {
   all_day: boolean;
   address: string;
   notes: string;
+  slot_override?: boolean;
+  override_prompt?: string;
 }
 
 export function AppointmentsBoard({
   initial,
+  initialBlocks = [],
   config,
   initialLast,
 }: {
   initial: Appointment[];
+  initialBlocks?: AvailabilityBlock[];
   config: PublicCalendarConfig;
   initialLast: CalendarSyncSummary | null;
 }) {
   const tz = config.timezone;
   const [items, setItems] = useState(initial);
+  const [blocks, setBlocks] = useState(initialBlocks);
   const [last, setLast] = useState(initialLast);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [form, setForm] = useState<Form | null>(null);
+  const [blockForm, setBlockForm] = useState<Form | null>(null);
+  const [filter, setFilter] = useState<"all" | "ready">("all");
 
   const ymd = (iso: string) =>
     new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
@@ -76,7 +93,12 @@ export function AppointmentsBoard({
   const [range, setRange] = useState(() => ({ from: Date.now() - 30 * 86400000, to: Date.now() + 365 * 86400000 }));
   async function reload(r = range) {
     const q = new URLSearchParams({ from: new Date(r.from).toISOString(), to: new Date(r.to).toISOString() });
-    setItems(await api<Appointment[]>(`/api/appointments?${q}`));
+    const [nextItems, nextBlocks] = await Promise.all([
+      api<Appointment[]>(`/api/appointments?${q}`),
+      api<AvailabilityBlock[]>(`/api/appointments/blocks?${q}`),
+    ]);
+    setItems(nextItems);
+    setBlocks(nextBlocks);
   }
   function widenRange(from: Date, to: Date) {
     const r = { from: Math.min(range.from, from.getTime()), to: Math.max(range.to, to.getTime()) };
@@ -117,7 +139,7 @@ export function AppointmentsBoard({
           r.sync_state === "error"
             ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
             : action === "complete"
-              ? "Marked complete. The mileage trip is logged automatically if the appointment has an address."
+              ? "Marked complete and flagged Ready for upload. The mileage trip is logged automatically if the appointment has an address."
               : "Saved.",
         error: r.sync_state === "error",
       });
@@ -128,9 +150,37 @@ export function AppointmentsBoard({
     }
   }
 
-  function openNew(day?: string) {
+  function openNew(day?: string, time?: string) {
     const d = day ?? ymd(new Date(Date.now() + 86400000).toISOString());
-    setForm({ title: "", service_name: "", date: d, start: "10:00", end: "12:00", all_day: false, address: "", notes: "" });
+    const start = time ?? "10:00";
+    const [h, mi] = start.split(":").map(Number);
+    const endMin = h * 60 + mi + 120;
+    const end = `${String(Math.min(23, Math.floor(endMin / 60))).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+    setBlockForm(null);
+    setForm({ title: "", service_name: "", date: d, start, end, all_day: false, address: "", notes: "" });
+  }
+  function openBlock(day?: string, time?: string, existing?: AvailabilityBlock) {
+    const d = day ?? (existing ? ymd(existing.starts_at) : ymd(new Date().toISOString()));
+    setForm(null);
+    if (existing) {
+      setBlockForm({
+        id: existing.id,
+        title: existing.title,
+        service_name: "",
+        date: ymd(existing.starts_at),
+        start: existing.all_day ? "09:00" : hm(existing.starts_at),
+        end: existing.all_day ? "17:00" : hm(existing.ends_at),
+        all_day: existing.all_day,
+        address: "",
+        notes: existing.notes ?? "",
+      });
+      return;
+    }
+    const start = time ?? "09:00";
+    const [h, mi] = start.split(":").map(Number);
+    const endMin = h * 60 + mi + 60;
+    const end = `${String(Math.min(23, Math.floor(endMin / 60))).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+    setBlockForm({ title: "Unavailable", service_name: "", date: d, start, end, all_day: false, address: "", notes: "" });
   }
   function openEdit(a: Appointment) {
     setForm({
@@ -164,12 +214,20 @@ export function AppointmentsBoard({
         address: form.address.trim() || null,
         notes: form.notes.trim() || null,
       };
-      const r = form.id
-        ? await api<Appointment>(`/api/appointments/${form.id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ ...body, title: body.title ?? undefined }),
-          })
-        : await api<Appointment>("/api/appointments", { method: "POST", body: JSON.stringify(body) });
+      const payload = { ...body, title: body.title ?? undefined, slot_override: form.slot_override || undefined };
+      let r: Appointment;
+      try {
+        r = form.id
+          ? await api<Appointment>(`/api/appointments/${form.id}`, { method: "PATCH", body: JSON.stringify(payload) })
+          : await api<Appointment>("/api/appointments", { method: "POST", body: JSON.stringify(payload) });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          setForm({ ...form, override_prompt: err.message, slot_override: false });
+          setBusy(null);
+          return;
+        }
+        throw err;
+      }
       setForm(null);
       await reload();
       setMsg({
@@ -192,14 +250,16 @@ export function AppointmentsBoard({
 
   const now = Date.now();
   const groups = useMemo(() => {
-    const requests = items.filter((a) => a.status === "requested");
-    const upcoming = items.filter((a) => a.status === "scheduled" && new Date(a.ends_at).getTime() >= now);
-    const past = items
+    const ready = items.filter((a) => a.ready_for_upload);
+    const base = filter === "ready" ? items.filter((a) => a.ready_for_upload) : items;
+    const requests = base.filter((a) => a.status === "requested");
+    const upcoming = base.filter((a) => a.status === "scheduled" && new Date(a.ends_at).getTime() >= now);
+    const past = base
       .filter((a) => a.status !== "requested" && !(a.status === "scheduled" && new Date(a.ends_at).getTime() >= now))
       .filter((a) => new Date(a.ends_at).getTime() >= now - 30 * 86400000 && new Date(a.starts_at).getTime() <= now)
       .reverse();
-    return { requests, upcoming, past };
-  }, [items, now]);
+    return { requests, upcoming, past, ready };
+  }, [items, now, filter]);
 
   const syncChip = (a: Appointment) =>
     a.sync_state === "synced" ? (
@@ -227,6 +287,8 @@ export function AppointmentsBoard({
             {a.customer?.phone && <span>{a.customer.phone}</span>}
             <span className="ap-chip">{SOURCE[a.source] ?? a.source}</span>
             {a.status === "completed" && <span className="ap-chip teal">Completed</span>}
+            {a.ready_for_upload && <span className="ap-chip ready">Ready for upload</span>}
+            {a.slot_override && <span className="ap-chip warn">Slot override</span>}
             {a.status === "cancelled" && <span className="ap-chip muted">Cancelled</span>}
             {syncChip(a)}
             {a.google_html_link && (
@@ -246,7 +308,7 @@ export function AppointmentsBoard({
           )}
           {a.status === "scheduled" && (
             <>
-              <button disabled={!!busy} onClick={() => openEdit(a)} className="secondary">Edit</button>
+              <button disabled={!!busy} onClick={() => openEdit(a)} className="secondary">Reschedule</button>
               {ended && <button disabled={!!busy} onClick={() => act(a, "complete")}>Mark complete</button>}
               {!ended && (
                 <button disabled={!!busy} onClick={() => act(a, "complete")} className="secondary">Mark complete</button>
@@ -286,17 +348,27 @@ export function AppointmentsBoard({
           <button onClick={syncNow} disabled={!!busy} className="secondary">
             {busy === "sync" ? "Syncing…" : config.mode === "ics" ? "Read from Google now" : "Sync with Google now"}
           </button>
+          <button onClick={() => openBlock()} disabled={!!busy} className="secondary">Block time</button>
           <button onClick={() => openNew()} disabled={!!busy}>+ New appointment</button>
         </div>
       </div>
 
       <CalendarView
         items={items}
+        blocks={blocks}
         tz={tz}
         onSelect={openEdit}
-        onNewOnDay={(d) => openNew(d)}
+        onSelectBlock={(b) => openBlock(undefined, undefined, b)}
+        onNewOnDay={(d, time) => openNew(d, time)}
         onRangeChange={widenRange}
       />
+
+      <div className="mt-tabs" style={{ marginBottom: 12 }}>
+        <button type="button" className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All</button>
+        <button type="button" className={filter === "ready" ? "active" : ""} onClick={() => setFilter("ready")}>
+          Ready for upload{items.some((a) => a.ready_for_upload) ? ` (${items.filter((a) => a.ready_for_upload).length})` : ""}
+        </button>
+      </div>
 
       {msg && (
         <div className={`card mt-small ${msg.error ? "mt-warn" : ""}`} style={{ marginBottom: 12 }}>
@@ -373,12 +445,26 @@ export function AppointmentsBoard({
       {form && (
         <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
           <form className="card stack" onSubmit={save}>
-            <h2 style={{ margin: 0 }}>{form.id ? "Edit appointment" : "New appointment"}</h2>
+            <h2 style={{ margin: 0 }}>{form.id ? (form.appt?.status === "scheduled" ? "Reschedule appointment" : "Edit appointment") : "New appointment"}</h2>
+            {form.override_prompt && (
+              <div className="mt-small mt-warn">
+                {form.override_prompt}
+                <label className="mt-check" style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.slot_override)}
+                    onChange={(e) => setForm({ ...form, slot_override: e.target.checked })}
+                  />
+                  Override the recommended slots and book this time anyway
+                </label>
+              </div>
+            )}
             {form.appt && (
               <div className="ap-meta" style={{ marginTop: 0 }}>
                 <span className={`ap-pill ${form.appt.status}`} style={{ width: "auto", display: "inline-block", margin: 0 }}>
                   {form.appt.status === "requested" ? "Request" : form.appt.status === "scheduled" ? "Confirmed" : form.appt.status === "completed" ? "Completed" : "Cancelled"}
                 </span>
+                {form.appt.ready_for_upload && <span className="ap-chip ready">Ready for upload</span>}
                 <span className="ap-chip">{SOURCE[form.appt.source] ?? form.appt.source}</span>
                 {form.appt.customer && <span>{form.appt.customer.full_name}{form.appt.customer.phone ? ` · ${form.appt.customer.phone}` : ""}</span>}
                 {form.appt.google_html_link && <a href={form.appt.google_html_link} target="_blank" rel="noreferrer">Open in Google</a>}
@@ -454,6 +540,96 @@ export function AppointmentsBoard({
             <div className="row">
               <button type="submit" disabled={busy === "form"}>{busy === "form" ? "Saving…" : "Save"}</button>
               <button type="button" className="secondary" onClick={() => setForm(null)}>Close</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {blockForm && (
+        <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && setBlockForm(null)}>
+          <form
+            className="card stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy("block");
+              setMsg(null);
+              try {
+                const body = {
+                  title: blockForm.title.trim() || "Unavailable",
+                  starts_at: toIso(blockForm.date, blockForm.all_day ? "00:00" : blockForm.start),
+                  ends_at: toIso(blockForm.date, blockForm.all_day ? "23:59" : blockForm.end),
+                  all_day: blockForm.all_day,
+                  notes: blockForm.notes.trim() || null,
+                };
+                if (blockForm.id) await api(`/api/appointments/blocks/${blockForm.id}`, { method: "PATCH", body: JSON.stringify(body) });
+                else await api("/api/appointments/blocks", { method: "POST", body: JSON.stringify(body) });
+                setBlockForm(null);
+                await reload();
+                setMsg({ text: "Blocked time saved. Recommended booking slots will skip it." });
+              } catch (err) {
+                setMsg({ text: (err as Error).message, error: true });
+              } finally {
+                setBusy(null);
+              }
+            }}
+          >
+            <h2 style={{ margin: 0 }}>{blockForm.id ? "Blocked time" : "Block time"}</h2>
+            <p className="muted mt-small">This time is hidden from recommended booking slots. It does not send calendar invitations.</p>
+            <label>
+              Label
+              <input value={blockForm.title} onChange={(e) => setBlockForm({ ...blockForm, title: e.target.value })} placeholder="e.g. Vacation, Travel, Personal" />
+            </label>
+            <div className="grid2">
+              <label>
+                Date
+                <input type="date" required value={blockForm.date} onChange={(e) => setBlockForm({ ...blockForm, date: e.target.value })} />
+              </label>
+              <label className="mt-check">
+                <input type="checkbox" checked={blockForm.all_day} onChange={(e) => setBlockForm({ ...blockForm, all_day: e.target.checked })} /> All day
+              </label>
+              {!blockForm.all_day && (
+                <>
+                  <label>
+                    Start
+                    <input type="time" required value={blockForm.start} onChange={(e) => setBlockForm({ ...blockForm, start: e.target.value })} />
+                  </label>
+                  <label>
+                    End
+                    <input type="time" required value={blockForm.end} onChange={(e) => setBlockForm({ ...blockForm, end: e.target.value })} />
+                  </label>
+                </>
+              )}
+            </div>
+            <label>
+              Notes
+              <textarea rows={2} value={blockForm.notes} onChange={(e) => setBlockForm({ ...blockForm, notes: e.target.value })} />
+            </label>
+            <div className="row">
+              <button type="submit" disabled={busy === "block"}>{busy === "block" ? "Saving…" : "Save"}</button>
+              {blockForm.id && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!!busy}
+                  onClick={async () => {
+                    if (!confirm("Remove this blocked time? Recommended slots can use it again.")) return;
+                    setBusy("block");
+                    try {
+                      await api(`/api/appointments/blocks/${blockForm.id}`, { method: "PATCH", body: JSON.stringify({ remove: true }) });
+                      setBlockForm(null);
+                      await reload();
+                      setMsg({ text: "Blocked time removed." });
+                    } catch (err) {
+                      setMsg({ text: (err as Error).message, error: true });
+                    } finally {
+                      setBusy(null);
+                    }
+                  }}
+                >
+                  Remove block
+                </button>
+              )}
+              <button type="button" className="secondary" onClick={() => setBlockForm(null)}>Close</button>
             </div>
           </form>
         </div>

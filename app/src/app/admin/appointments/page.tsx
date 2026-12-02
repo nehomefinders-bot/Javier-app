@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { listAppointments } from "@/lib/calendar/appointments";
+import { listBlocks } from "@/lib/calendar/blocks";
 import { publicCalendarConfig } from "@/lib/calendar/config";
 import { getLastCalendarSync } from "@/lib/calendar/sync";
 import { AppointmentsBoard } from "./AppointmentsBoard";
@@ -14,13 +15,15 @@ export const metadata = { title: "Appointments – Javier Rosa Photography" };
 export default async function AppointmentsPage() {
   const session = await requireAdmin();
   const now = Date.now();
-  const [appointments, last] = await Promise.all([
-    listAppointments({ from: new Date(now - 30 * 86400000), to: new Date(now + 365 * 86400000) }),
+  const range = { from: new Date(now - 30 * 86400000), to: new Date(now + 365 * 86400000) };
+  const [appointments, blocks, last] = await Promise.all([
+    listAppointments(range),
+    listBlocks(range),
     getLastCalendarSync(),
   ]);
   return (
     <AppShell active="appointments" email={session.email}>
-      <AppointmentsBoard initial={appointments} config={publicCalendarConfig()} initialLast={last} />
+      <AppointmentsBoard initial={appointments} initialBlocks={blocks} config={publicCalendarConfig()} initialLast={last} />
     </AppShell>
   );
 }

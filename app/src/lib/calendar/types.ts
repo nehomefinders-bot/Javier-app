@@ -21,9 +21,28 @@ export interface Appointment {
   sync_error: string | null;
   synced_at: string | null;
   completed_at: string | null;
+  ready_for_upload: boolean;
+  slot_override: boolean;
+  override_note: string | null;
   created_at: string;
   updated_at: string;
   customer?: { full_name: string; email: string; phone: string | null } | null;
+}
+
+/** Shape of GET /api/appointments/upcoming (Aileen's dashboard pipeline). */
+export interface UpcomingAppointment {
+  id: string;
+  type: string | null;
+  service_name: string | null;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  status: AppointmentStatus;
+  customer_id: string | null;
+  project_id: string | null;
+  address: string | null;
+  ready_for_upload: boolean;
 }
 
 export interface CalendarSyncSummary {
@@ -39,3 +58,15 @@ export interface CalendarSyncSummary {
 
 export const TEMP_BADGE_TEXT =
   "TEMP – using New England Home Finders calendar; will switch to Javier's own Google account";
+
+
+export interface AvailabilityBlock {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}

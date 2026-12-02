@@ -13,6 +13,8 @@ const patchInput = z.object({
   all_day: z.boolean().optional(),
   address: z.string().trim().max(500).nullable().optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
+  slot_override: z.boolean().optional(),
+  override_note: z.string().trim().max(500).nullable().optional(),
 });
 
 /**
@@ -43,7 +45,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!result) return Response.json({ error: "Nothing to change" }, { status: 422 });
     return Response.json(result);
   } catch (e) {
-    if (e instanceof AppointmentError) return Response.json({ error: e.message }, { status: e.status });
+    if (e instanceof AppointmentError) {
+      const reasons = (e as AppointmentError & { reasons?: string[] }).reasons;
+      return Response.json({ error: e.message, reasons }, { status: e.status });
+    }
     console.error(e);
     return Response.json({ error: "Could not update the appointment" }, { status: 500 });
   }

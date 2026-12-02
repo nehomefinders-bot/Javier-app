@@ -15,6 +15,8 @@ const createInput = z.object({
   address: z.string().trim().max(500).nullable().optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
   status: z.enum(["requested", "scheduled"]).optional(),
+  slot_override: z.boolean().optional(),
+  override_note: z.string().trim().max(500).nullable().optional(),
 });
 
 /** GET /api/appointments?from=ISO&to=ISO  (admin) */
@@ -39,7 +41,10 @@ export async function POST(request: Request) {
   try {
     return Response.json(await createAppointment(parsed.data, "admin"), { status: 201 });
   } catch (e) {
-    if (e instanceof AppointmentError) return Response.json({ error: e.message }, { status: e.status });
+    if (e instanceof AppointmentError) {
+      const reasons = (e as AppointmentError & { reasons?: string[] }).reasons;
+      return Response.json({ error: e.message, reasons }, { status: e.status });
+    }
     console.error(e);
     return Response.json({ error: "Could not save the appointment" }, { status: 500 });
   }
