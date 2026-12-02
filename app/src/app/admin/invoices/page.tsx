@@ -132,6 +132,7 @@ export default async function InvoicesPage({
       {!shown.length ? (
         <p className="muted">{all.length ? "No invoices match this filter." : "No invoices yet. Pick a project above to create the first one."}</p>
       ) : (
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
@@ -160,6 +161,7 @@ export default async function InvoicesPage({
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </AppShell>
   );

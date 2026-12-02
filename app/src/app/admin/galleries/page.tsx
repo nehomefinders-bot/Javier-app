@@ -145,6 +145,7 @@ export default async function GalleriesPage({
       {!galleries?.length ? (
         <p className="muted">No galleries yet.</p>
       ) : (
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
@@ -181,6 +182,7 @@ export default async function GalleriesPage({
             })}
           </tbody>
         </table>
+        </div>
       )}
     </AppShell>
   );

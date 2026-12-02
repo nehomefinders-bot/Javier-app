@@ -94,6 +94,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
       {!rows?.length ? (
         <p className="muted">No requests yet. They appear here as soon as a client sends the form.</p>
       ) : (
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
@@ -161,6 +162,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
             })}
           </tbody>
         </table>
+        </div>
       )}
     </AppShell>
   );

@@ -16,7 +16,7 @@
 .ap-chip.warn { background: #fff4e0; color: #8a5300; }
 .ap-chip.err { background: #fde6e8; color: #a3202b; }
 .ap-chip.muted { background: #eef1f5; color: #6b7a90; }
-.ap-list { display: grid; gap: 10px; }
+.ap-list { display: grid; gap: 10px; min-width: 0; max-width: 100%; overflow-x: auto; }
 .ap-item { display: grid; grid-template-columns: 120px 1fr auto; gap: 14px; align-items: start; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e3e9f1; }
 .ap-item.cancelled { opacity: 0.6; }
 .ap-item.cancelled .ap-title { text-decoration: line-through; }

@@ -1,5 +1,7 @@
 /* A5 Photos / galleries, in the dashboard's glass style */
-.gl-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.gl-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 100%; }
+.gl-top, .gl-queue, .gl-new, .gl-new form, .gl-new label { min-width: 0; max-width: 100%; }
+.gl-new select, .gl-new input { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 .gl-top h2 { margin-top: 0; }
 .gl-queue-list { list-style: none; display: grid; gap: 8px; }
 .gl-queue-list li {
@@ -70,7 +72,7 @@
 /* Grid */
 .gl-grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .gl-hint { font-size: 12.5px; }
-.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 14px; }
 .gl-photo {
   position: relative;
   background: #fff;

@@ -139,16 +139,17 @@ button{font:inherit;cursor:pointer}
   .hdr{height:auto;padding:14px 16px;flex-wrap:wrap;gap:12px}
   .hdr h1{font-size:22px;overflow-wrap:anywhere}
   .hdr img{max-width:40%;height:auto;max-height:56px;object-fit:contain}
-  .top{flex-wrap:wrap;align-items:stretch;gap:10px}
-  .search{max-width:none;width:100%;min-width:0}
-  .topright{flex-wrap:wrap;min-width:0;max-width:100%;gap:10px}
-  .welcome,.motto{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .top{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .search{max-width:none;width:100%;min-width:0;flex:none}
+  .topright{display:flex;flex-wrap:wrap;min-width:0;max-width:100%;width:100%;gap:10px}
+  .welcome,.motto{min-width:0;max-width:100%;overflow-wrap:anywhere;flex:1 1 auto}
   .hero{flex-wrap:wrap}
   .closing .panel.cta,.bottom .panel.cta{padding:16px 16px 70px}
   .closing .ctaimg,.bottom .ctaimg{width:100px}
 }
 @media screen and (max-width:430px){
   .items,.bottom,.stats{grid-template-columns:minmax(0,1fr)}
+  .topright{flex-direction:column;align-items:stretch}
   .welcome{padding:8px 12px}
   .motto{font-size:15px}
 }

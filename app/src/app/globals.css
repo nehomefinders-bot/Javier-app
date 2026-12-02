@@ -167,6 +167,13 @@ button.gold, .button.gold { background: linear-gradient(135deg, #dfb649, #aa7817
 .alert { padding: 10px 14px; border-radius: 11px; background: #e6eefb; border: 1px solid #c3d3ee; margin: 8px 0; font-size: 13.5px; }
 .alert-error { background: #fdecea; border-color: #f5c2bd; color: var(--danger); }
 
+.table-wrap, .mt-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 table { width: 100%; border-collapse: separate; border-spacing: 0; background: #ffffffd0; border: 1px solid #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px #18385415; }
 th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid #e3e9f2; font-size: 13.5px; }
 thead tr { background: linear-gradient(90deg, #0d1b36, #173b58); }
@@ -232,7 +239,6 @@ button.link-danger { background: none; border: 0; box-shadow: none; color: var(-
   .hdr .dv { display: none; }
   .app { display: block; }
   .main-area { padding: 16px 14px; padding-bottom: max(16px, env(safe-area-inset-bottom)); min-width: 0; overflow-x: hidden; }
-  .main-area table { display: block; overflow-x: auto; }
   .hero h1 { font-size: 28px; }
   .kv { grid-template-columns: minmax(0, 1fr); }
   .tagline { display: none; }

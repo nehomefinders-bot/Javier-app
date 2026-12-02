@@ -44,6 +44,7 @@ export default async function CustomersPage({
       {!customers?.length ? (
         <p className="muted">{q ? "No customers match that search." : "No customers yet."}</p>
       ) : (
+        <div className="table-wrap">
         <table>
           <thead>
             <tr><th>Name</th><th>Email</th><th>Phone</th><th>Projects</th><th>Added</th></tr>
@@ -60,6 +61,7 @@ export default async function CustomersPage({
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </AppShell>
   );

@@ -125,6 +125,7 @@ export default async function CustomerProfilePage({
 
       <h2>Projects and assignments</h2>
       {projects?.length ? (
+        <div className="table-wrap">
         <table>
           <thead><tr><th>Project</th><th>Address</th><th>Status</th><th>Gallery</th><th>Created</th><th></th></tr></thead>
           <tbody>
@@ -157,6 +158,7 @@ export default async function CustomerProfilePage({
             })}
           </tbody>
         </table>
+        </div>
       ) : (
         <p className="muted">No projects yet.</p>
       )}
@@ -172,6 +174,7 @@ export default async function CustomerProfilePage({
 
       <h2>Invoices and payments</h2>
       {invoices?.length ? (
+        <div className="table-wrap">
         <table>
           <thead><tr><th>Invoice</th><th>Amount</th><th>Status</th><th>Due</th></tr></thead>
           <tbody>
@@ -185,6 +188,7 @@ export default async function CustomerProfilePage({
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
         <p className="muted">No invoices yet.</p>
       )}

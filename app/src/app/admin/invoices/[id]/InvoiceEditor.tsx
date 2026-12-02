@@ -115,6 +115,7 @@ export function InvoiceEditor({
         </label>
       </div>
 
+      <div className="table-wrap">
       <table className="inv-items">
         <thead>
           <tr>
@@ -160,6 +161,7 @@ export function InvoiceEditor({
           </tr>
         </tfoot>
       </table>
+      </div>
 
       {!ro && (
         <button type="button" className="secondary" onClick={() => setRows((rs) => [...rs, { key: crypto.randomUUID(), description: "", quantity: "1", price: "" }])}>
