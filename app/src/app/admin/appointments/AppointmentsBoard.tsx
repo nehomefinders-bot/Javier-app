@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { PublicCalendarConfig } from "@/lib/calendar/config";
 import type { Appointment, AvailabilityBlock, CalendarSyncSummary } from "@/lib/calendar/types";
 import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
 import { Toast } from "@/components/Toast";
-import { emailStatusLabel } from "@/lib/email/send-status";
+import { appointmentEmailNotice, emailStatusLabel, isFailedOrSkippedEmail, showResendEmailButton } from "@/lib/email/send-status";
 import { CalendarView } from "./CalendarView";
 import { AdminSlotPicker, AppointmentTravelHints } from "./AppointmentsTravel";
 import { CustomerPicker, type PickedCustomer } from "./CustomerPicker";
@@ -22,7 +23,11 @@ class ApiError extends Error {
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
+  const res = await fetch(url, {
+    ...init,
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...(init?.headers ?? {}) },
+  });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status, body.reasons);
   return body as T;
@@ -79,10 +84,36 @@ export function AppointmentsBoard({
   const [blocks, setBlocks] = useState(initialBlocks);
   const [last, setLast] = useState(initialLast);
   const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ text: string; error?: boolean; warn?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean; warn?: boolean; at?: number } | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [blockForm, setBlockForm] = useState<Form | null>(null);
   const [filter, setFilter] = useState<"all" | "ready">("all");
+  const router = useRouter();
+
+  const initialStamp = initial.map((a) => `${a.id}:${a.status}:${a.starts_at}:${a.updated_at ?? ""}`).join("|");
+  const blockStamp = initialBlocks.map((b) => `${b.id}:${b.starts_at}:${b.ends_at}`).join("|");
+  useEffect(() => {
+    setItems(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialStamp]);
+  useEffect(() => {
+    setBlocks(initialBlocks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blockStamp]);
+
+  function upsertItem(row: Appointment) {
+    setItems((list) => {
+      const i = list.findIndex((a) => a.id === row.id);
+      if (i === -1) return [...list, row].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+      const next = list.slice();
+      next[i] = { ...list[i], ...row };
+      return next;
+    });
+  }
+
+  function flash(text: string, extra?: { error?: boolean; warn?: boolean }) {
+    setMsg({ text, ...extra, at: Date.now() });
+  }
 
   const ymd = (iso: string) =>
     new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
@@ -107,6 +138,7 @@ export function AppointmentsBoard({
     ]);
     setItems(nextItems);
     setBlocks(nextBlocks);
+    router.refresh();
   }
   function widenRange(from: Date, to: Date) {
     const r = { from: Math.min(range.from, from.getTime()), to: Math.max(range.to, to.getTime()) };
@@ -141,16 +173,21 @@ export function AppointmentsBoard({
     setMsg(null);
     try {
       const r = await api<Appointment>(`/api/appointments/${a.id}`, { method: "PATCH", body: JSON.stringify({ action }) });
-      await reload();
-      setMsg({
-        text:
-          r.sync_state === "error"
-            ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
-            : action === "complete"
-              ? "Marked complete and flagged Ready for upload. The mileage trip is logged automatically if the appointment has an address."
-              : "Saved.",
-        error: r.sync_state === "error",
-      });
+      upsertItem(r);
+      const text =
+        r.sync_state === "error"
+          ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
+          : action === "complete"
+            ? "Appointment saved. Marked complete and flagged Ready for upload. The mileage trip is logged automatically if the appointment has an address."
+            : action === "cancel"
+              ? "Appointment cancelled."
+              : action === "reopen"
+                ? "Appointment reopened."
+                : action === "confirm"
+                  ? "Appointment confirmed."
+                  : "Appointment saved";
+      flash(text, { error: r.sync_state === "error" });
+      void reload();
     } catch (e) {
       setMsg({ text: (e as Error).message, error: true });
     } finally {
@@ -252,20 +289,18 @@ export function AppointmentsBoard({
         throw err;
       }
       setForm(null);
-      await reload();
+      upsertItem(r);
       const savedText =
-        r.sync_state === "synced"
-          ? "Saved and written to Google Calendar."
-          : r.sync_state === "error"
-            ? `Saved in the dashboard, but Google Calendar said: ${r.sync_error}`
-            : config.mode === "ics"
-              ? "Saved in the dashboard. The calendar link is view-only for now, so this is not written to Google Calendar until write access (service account) is added."
-              : "Saved in the dashboard (Google Calendar not connected yet).";
-      setMsg({
-        text: r.travel_warning ? `${savedText} ${r.travel_warning.message}` : savedText,
+        r.sync_state === "error"
+          ? `Appointment saved, but Google Calendar said: ${r.sync_error}`
+          : r.sync_state === "synced"
+            ? "Appointment saved and written to Google Calendar."
+            : "Appointment saved";
+      flash(r.travel_warning ? `${savedText} ${r.travel_warning.message}` : savedText, {
         error: r.sync_state === "error",
         warn: Boolean(r.travel_warning),
       });
+      void reload();
     } catch (err) {
       setMsg({ text: (err as Error).message, error: true });
     } finally {
@@ -315,9 +350,9 @@ export function AppointmentsBoard({
             {a.ready_for_upload && <span className="ap-chip ready">Ready for upload</span>}
             {a.slot_override && <span className="ap-chip warn">Slot override</span>}
             {a.status === "cancelled" && <span className="ap-chip muted">Cancelled</span>}
-            {a.email_status && (
-              <span className={`ap-chip ${a.email_status === "failed" ? "err" : a.email_status === "partial" ? "warn" : "muted"}`}>
-                {emailStatusLabel(a.email_status)}
+            {appointmentEmailNotice(a) && (
+              <span className={`ap-chip ${isFailedOrSkippedEmail(a.email_status) ? "err" : a.email_status === "partial" ? "warn" : "muted"}`}>
+                {appointmentEmailNotice(a)}
               </span>
             )}
             {syncChip(a)}
@@ -400,7 +435,7 @@ export function AppointmentsBoard({
         </button>
       </div>
 
-      {msg && <Toast text={msg.text} error={Boolean(msg.error)} onDone={() => setMsg(null)} />}
+      {msg && <Toast key={msg.at ?? msg.text} text={msg.text} error={Boolean(msg.error)} onDone={() => setMsg(null)} />}
 
       <div className="card ap-conn">
         <div className="mt-eyebrow dark">Calendar connection {config.temp ? "(TEMP)" : ""}</div>
@@ -509,6 +544,11 @@ export function AppointmentsBoard({
                 <span className="ap-chip">{SOURCE[form.appt.source] ?? form.appt.source}</span>
                 {form.appt.customer && <span>{form.appt.customer.full_name}{form.appt.customer.phone ? ` · ${form.appt.customer.phone}` : ""}</span>}
                 {form.appt.google_html_link && <a href={form.appt.google_html_link} target="_blank" rel="noreferrer">Open in Google</a>}
+                {appointmentEmailNotice(form.appt) && (
+                  <span className={`ap-chip ${isFailedOrSkippedEmail(form.appt.email_status) ? "err" : "muted"}`}>
+                    {appointmentEmailNotice(form.appt)}
+                  </span>
+                )}
               </div>
             )}
             {form.appt?.source === "google" && config.mode !== "google" && (
@@ -601,7 +641,7 @@ export function AppointmentsBoard({
                 {(form.appt?.status === "cancelled" || form.appt?.status === "completed") && (
                   <button type="button" className="secondary" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "reopen"); }}>Reopen</button>
                 )}
-                {form.appt && (form.appt.email_status === "failed" || form.appt.email_status === "skipped_no_key" || form.appt.email_status === "partial" || form.appt.email_status === "sent") && (
+                {form.appt && showResendEmailButton(form.appt) && (
                   <button
                     type="button"
                     className="secondary"
@@ -611,10 +651,11 @@ export function AppointmentsBoard({
                       setMsg(null);
                       try {
                         const r = await api<{ email_status: string }>(`/api/appointments/${form.appt!.id}`, { method: "PATCH", body: JSON.stringify({ action: "resend_email" }) });
-                        await reload();
                         setForm((f) => f && f.appt ? { ...f, appt: { ...f.appt, email_status: r.email_status } } : f);
+                        upsertItem({ ...form.appt!, email_status: r.email_status });
                         const ok = r.email_status === "sent" || r.email_status === "partial";
-                        setMsg({ text: ok ? "Email sent again." : (emailStatusLabel(r.email_status) ?? "Could not send email."), error: !ok });
+                        flash(ok ? "Email sent again." : (emailStatusLabel(r.email_status) ?? "Could not send email."), { error: !ok });
+                        void reload();
                       } catch (err) {
                         setMsg({ text: (err as Error).message, error: true });
                       } finally {

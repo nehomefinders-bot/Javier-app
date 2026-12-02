@@ -1,6 +1,7 @@
 import { denyResponse, requireAdminOrInternal } from "@/lib/access";
 import { getMonthlyMileage, getSettings } from "@/lib/mileage/data";
 import { rateFor } from "@/lib/mileage/types";
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate" };
 
 /**
  * GET /api/mileage/monthly?year=2026
@@ -26,5 +27,5 @@ export async function GET(request: Request) {
     months: withRates,
     total_miles: total,
     deduction: Math.round(withRates.reduce((s, m) => s + m.deduction, 0) * 100) / 100,
-  });
+  }, { headers: NO_STORE });
 }

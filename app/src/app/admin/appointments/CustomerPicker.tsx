@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface PickedCustomer {
   id: string;
@@ -9,6 +9,24 @@ export interface PickedCustomer {
   phone: string | null;
   projects: { id: string; title: string; property_address: string | null }[];
   addresses: string[];
+}
+
+function mapHit(r: {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  projects?: { id: string; title: string; property_address: string | null }[] | null;
+  customer_addresses?: { address: string }[] | null;
+}): PickedCustomer {
+  return {
+    id: r.id,
+    full_name: r.full_name,
+    email: r.email,
+    phone: r.phone,
+    projects: r.projects ?? [],
+    addresses: (r.customer_addresses ?? []).map((a) => a.address),
+  };
 }
 
 export function CustomerPicker({
@@ -24,6 +42,9 @@ export function CustomerPicker({
   const [hits, setHits] = useState<PickedCustomer[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const loadedFor = useRef<string | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     if (value) return;
@@ -33,25 +54,9 @@ export function CustomerPicker({
       const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
       fetch(`/api/customers/search${qs}`, { signal: ac.signal, cache: "no-store" })
         .then((r) => r.json())
-        .then((rows: Array<{
-          id: string;
-          full_name: string;
-          email: string | null;
-          phone: string | null;
-          projects?: { id: string; title: string; property_address: string | null }[] | null;
-          customer_addresses?: { address: string }[] | null;
-        }>) => {
+        .then((rows: unknown) => {
           if (ac.signal.aborted || !Array.isArray(rows)) return;
-          setHits(
-            rows.map((r) => ({
-              id: r.id,
-              full_name: r.full_name,
-              email: r.email,
-              phone: r.phone,
-              projects: r.projects ?? [],
-              addresses: (r.customer_addresses ?? []).map((a) => a.address),
-            })),
-          );
+          setHits(rows.map(mapHit));
         })
         .catch(() => null)
         .finally(() => setLoading(false));
@@ -62,7 +67,31 @@ export function CustomerPicker({
     };
   }, [q, value]);
 
+  // Always load this client's projects (needed on edit, where the form starts with projects: []).
+  useEffect(() => {
+    if (!value?.id) {
+      loadedFor.current = null;
+      return;
+    }
+    if (loadedFor.current === value.id) return;
+    loadedFor.current = value.id;
+    const ac = new AbortController();
+    fetch(`/api/customers/search?id=${encodeURIComponent(value.id)}`, { signal: ac.signal, cache: "no-store" })
+      .then((r) => r.json())
+      .then((rows: unknown) => {
+        if (ac.signal.aborted || !Array.isArray(rows) || !rows[0]) return;
+        const next = mapHit(rows[0]);
+        const keepProject = next.projects.some((p) => p.id === projectId) ? projectId : "";
+        onChangeRef.current(next, keepProject || projectId);
+      })
+      .catch(() => null);
+    return () => ac.abort();
+    // projectId is applied once per customer; don't retrigger on every project change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value?.id]);
+
   if (value) {
+    const hasProjects = value.projects.length > 0;
     return (
       <div className="stack" style={{ gap: 8 }}>
         <label>
@@ -75,27 +104,27 @@ export function CustomerPicker({
             </button>
           </div>
         </label>
-        {value.projects.length > 0 && (
-          <label>
-            Project (optional)
-            <select
-              value={projectId}
-              onChange={(e) => {
-                const id = e.target.value;
-                const proj = value.projects.find((p) => p.id === id);
-                onChange(value, id, proj?.property_address ?? undefined);
-              }}
-            >
-              <option value="">No linked project</option>
-              {value.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                  {p.property_address ? ` · ${p.property_address}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label>
+          Project (optional)
+          <select
+            value={hasProjects ? projectId : ""}
+            disabled={!hasProjects}
+            onChange={(e) => {
+              const id = e.target.value;
+              const proj = value.projects.find((p) => p.id === id);
+              onChange(value, id, proj?.property_address ?? undefined);
+            }}
+          >
+            <option value="">{hasProjects ? "No linked project" : "No projects for this client"}</option>
+            {value.projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+                {p.property_address ? ` · ${p.property_address}` : ""}
+              </option>
+            ))}
+          </select>
+          {!hasProjects ? <span className="muted">No projects for this client</span> : null}
+        </label>
       </div>
     );
   }

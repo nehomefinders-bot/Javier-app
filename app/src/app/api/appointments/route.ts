@@ -3,6 +3,7 @@ import { denyResponse, requireAdminOrInternal } from "@/lib/access";
 import { AppointmentError, createAppointment, listAppointments } from "@/lib/calendar/appointments";
 
 export const dynamic = "force-dynamic";
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate" };
 
 const createInput = z.object({
   title: z.string().trim().max(250).nullable().optional(),
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   const from = new Date(u.searchParams.get("from") ?? Date.now() - 30 * 86400000);
   const to = new Date(u.searchParams.get("to") ?? Date.now() + 365 * 86400000);
   if (isNaN(+from) || isNaN(+to)) return Response.json({ error: "Bad dates" }, { status: 422 });
-  return Response.json(await listAppointments({ from, to }));
+  return Response.json(await listAppointments({ from, to }), { headers: NO_STORE });
 }
 
 /** POST /api/appointments  - new appointment; pushed to the connected Google Calendar. */

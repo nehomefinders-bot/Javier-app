@@ -1,33 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-/** Fixed, immediate success/error notice. Visible above side panels. */
+/** Fixed, immediate success/error notice, portaled to document.body so it can't be clipped. */
 export function Toast({
   text,
   error,
   onDone,
-  holdMs = 5000,
+  holdMs = 6000,
 }: {
   text: string;
   error?: boolean;
   onDone?: () => void;
   holdMs?: number;
 }) {
-  const [on, setOn] = useState(true);
+  const [visible, setVisible] = useState(true);
+  const [mounted, setMounted] = useState(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
-    setOn(true);
-    const t = setTimeout(() => {
-      setOn(false);
-      onDone?.();
+    setVisible(true);
+    const t = window.setTimeout(() => {
+      setVisible(false);
+      onDoneRef.current?.();
     }, holdMs);
-    return () => clearTimeout(t);
-  }, [text, error, holdMs, onDone]);
-  if (!on || !text) return null;
-  return (
+    return () => window.clearTimeout(t);
+  }, [text, error, holdMs]);
+
+  if (!mounted || !visible || !text) return null;
+  return createPortal(
     <div className={`jr-toast${error ? " error" : ""}`} role="status" aria-live="polite">
       {text}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

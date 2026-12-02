@@ -2,11 +2,12 @@ import { z } from "zod";
 import { denyResponse, requireAdminOrInternal } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSettings, toPublicSettings } from "@/lib/mileage/data";
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate" };
 
 export async function GET(request: Request) {
   const decision = await requireAdminOrInternal(request);
   if (!decision.allowed) return denyResponse(decision);
-  return Response.json({ settings: toPublicSettings(await getSettings()) });
+  return Response.json({ settings: toPublicSettings(await getSettings()) }, { headers: NO_STORE });
 }
 
 const settingsInput = z.object({

@@ -3,13 +3,14 @@ import { denyResponse, requireAdminOrInternal } from "@/lib/access";
 import { getSession } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listTrips, TRIP_COLUMNS } from "@/lib/mileage/data";
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate" };
 
 /** GET /api/mileage/trips?year=2026  -> { trips } (admin) */
 export async function GET(request: Request) {
   const decision = await requireAdminOrInternal(request);
   if (!decision.allowed) return denyResponse(decision);
   const year = Number(new URL(request.url).searchParams.get("year")) || undefined;
-  return Response.json({ trips: await listTrips(year) });
+  return Response.json({ trips: await listTrips(year) }, { headers: NO_STORE });
 }
 
 const tripInput = z.object({

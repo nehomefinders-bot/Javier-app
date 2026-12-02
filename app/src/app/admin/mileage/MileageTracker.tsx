@@ -44,7 +44,8 @@ function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number) 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...(init?.headers ?? {}) },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
@@ -94,14 +95,13 @@ export function MileageTracker({
   const [settings, setSettings] = useState(initialSettings);
   const [monthly, setMonthly] = useState(initialMonthly);
   const [tab, setTab] = useState<Tab>("live");
-  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; error?: boolean; at?: number } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [editing, setEditing] = useState<Trip | null>(null);
   const [odometer, setOdometer] = useState(settings.starting_odometer?.toString() ?? "");
 
   const flash = (text: string, error = false) => {
-    setToast({ text, error });
-    window.setTimeout(() => setToast(null), 5000);
+    setToast({ text, error, at: Date.now() });
   };
 
   const refresh = useCallback(async () => {
@@ -160,9 +160,22 @@ export function MileageTracker({
 
   async function saveTrip(input: Partial<TripForm> & { mode: Tab }) {
     const body = { ...input, miles: Number(input.miles) };
-    await api("/api/mileage/trips", { method: "POST", body: JSON.stringify(body) });
-    await refresh();
+    const r = await api<{ trip: Trip }>("/api/mileage/trips", { method: "POST", body: JSON.stringify(body) });
+    if (r.trip) {
+      setTrips((list) => {
+        const without = list.filter((x) => x.id !== r.trip.id);
+        return [r.trip, ...without].sort((a, b) => b.trip_date.localeCompare(a.trip_date));
+      });
+      const key = r.trip.trip_date.slice(0, 7);
+      const miles = Number(r.trip.miles);
+      setMonthly((months) => {
+        const found = months.some((m) => m.month === key);
+        if (!found) return [...months, { month: key, miles }].sort((a, b) => a.month.localeCompare(b.month));
+        return months.map((m) => (m.month === key ? { ...m, miles: m.miles + miles } : m));
+      });
+    }
     flash("Trip saved");
+    void refresh();
   }
 
   async function saveOdometer() {
@@ -235,7 +248,7 @@ export function MileageTracker({
         </div>
       </div>
 
-      {toast && <Toast text={toast.text} error={toast.error} onDone={() => setToast(null)} />}
+      {toast && <Toast key={toast.at ?? toast.text} text={toast.text} error={toast.error} onDone={() => setToast(null)} />}
 
       <section className="mt-total">
         <div>

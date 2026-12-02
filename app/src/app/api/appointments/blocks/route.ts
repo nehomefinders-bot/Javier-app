@@ -3,6 +3,7 @@ import { denyResponse, requireAdminOrInternal } from "@/lib/access";
 import { BlockError, createBlock, listBlocks } from "@/lib/calendar/blocks";
 
 export const dynamic = "force-dynamic";
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate" };
 
 const createInput = z.object({
   title: z.string().trim().max(200).nullable().optional(),
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
   const from = new Date(u.searchParams.get("from") ?? Date.now() - 30 * 86400000);
   const to = new Date(u.searchParams.get("to") ?? Date.now() + 365 * 86400000);
   if (isNaN(+from) || isNaN(+to)) return Response.json({ error: "Bad dates" }, { status: 422 });
-  return Response.json(await listBlocks({ from, to }));
+  return Response.json(await listBlocks({ from, to }), { headers: NO_STORE });
 }
 
 /** POST /api/appointments/blocks (admin) — block off unavailable time. */
