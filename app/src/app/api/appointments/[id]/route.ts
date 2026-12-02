@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { denyResponse, requireAdminOrInternal } from "@/lib/access";
 import { AppointmentError, setAppointmentStatus, updateAppointment } from "@/lib/calendar/appointments";
+import { resendAppointmentEmails } from "@/lib/email/send";
 
 export const dynamic = "force-dynamic";
 
 const patchInput = z.object({
-  action: z.enum(["confirm", "complete", "cancel", "reopen"]).optional(),
+  action: z.enum(["confirm", "complete", "cancel", "reopen", "resend_email"]).optional(),
+  customer_id: z.string().uuid().nullable().optional(),
+  project_id: z.string().uuid().nullable().optional(),
   title: z.string().trim().min(1).max(250).optional(),
   service_name: z.string().trim().max(200).nullable().optional(),
   starts_at: z.string().datetime({ offset: true }).optional(),
@@ -33,6 +36,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   try {
     const { action, ...fields } = parsed.data;
+    if (action === "resend_email") {
+      const mail = await resendAppointmentEmails(id);
+      return Response.json({ ok: true, email_status: mail.status, customerEmailed: mail.customerEmailed });
+    }
     let result = Object.keys(fields).length ? await updateAppointment(id, fields) : null;
     if (action) {
       result = await setAppointmentStatus(id, action);

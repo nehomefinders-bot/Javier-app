@@ -55,7 +55,7 @@ async function getGallery(galleryId: string): Promise<GalleryRow> {
 }
 
 /** Returns the project's gallery, creating it the first time. */
-export async function ensureGalleryForProject(projectId: string): Promise<string> {
+export async function ensureGalleryForProject(projectId: string, title?: string | null): Promise<string> {
   const db = createAdminClient();
   const { data: existing } = await db.from("galleries").select("id").eq("project_id", projectId).maybeSingle();
   if (existing) return existing.id;
@@ -69,7 +69,7 @@ export async function ensureGalleryForProject(projectId: string): Promise<string
 
   const { data, error } = await db
     .from("galleries")
-    .insert({ project_id: project.id, customer_id: project.customer_id, title: project.title })
+    .insert({ project_id: project.id, customer_id: project.customer_id, title: (title && title.trim()) || project.title })
     .select("id")
     .single();
   if (error) {

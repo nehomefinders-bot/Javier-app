@@ -1,5 +1,6 @@
 import { EMPTY_PROFILE, type BusinessProfile } from "@/lib/business-profile";
 import { getCatalog } from "@/lib/intake";
+import { getSchedulingSettings } from "@/lib/scheduling/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { IntakeForm } from "./IntakeForm";
 import "./intake.css";
@@ -14,9 +15,10 @@ export const metadata = { title: "Check your date", robots: { index: false, foll
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ embed?: string }> }) {
   const { embed } = await searchParams;
   const db = createAdminClient();
-  const [{ data: profile }, catalog] = await Promise.all([
+  const [{ data: profile }, catalog, scheduling] = await Promise.all([
     db.from("business_profile").select("*").eq("id", true).maybeSingle<BusinessProfile>(),
     getCatalog(),
+    getSchedulingSettings(),
   ]);
   const biz = profile ?? EMPTY_PROFILE;
   const contactName = biz.rep_first_name || biz.friendly_name.split(" ")[0] || "us";
@@ -32,7 +34,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
         {catalog.services.length === 0 ? (
           <p className="jr-lead">Online inquiries aren&apos;t open right now. Please contact us directly.</p>
         ) : (
-          <IntakeForm services={catalog.services} addons={catalog.addons} contactName={contactName} />
+          <IntakeForm services={catalog.services} addons={catalog.addons} contactName={contactName} bookingWindowDays={scheduling.online_booking_window_days} />
         )}
       </div>
     </main>

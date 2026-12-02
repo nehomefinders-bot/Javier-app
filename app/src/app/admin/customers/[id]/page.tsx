@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SubmitButton } from "@/components/SubmitButton";
+import { SavedToast } from "@/components/Toast";
 import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -60,6 +62,7 @@ export default async function CustomerProfilePage({
 
   return (
     <AppShell active="clients" email={session.email}>
+      <SavedToast message="Client saved." />
       <div className="hero">
         <div>
           <h1>{customer.full_name}</h1>
@@ -78,7 +81,7 @@ export default async function CustomerProfilePage({
         <form action={update} className="card stack">
           <h2 style={{ marginTop: 0 }}>Contact info</h2>
           <label>Full name<input name="full_name" defaultValue={customer.full_name} required /></label>
-          <label>Email<input name="email" type="email" defaultValue={customer.email} required /></label>
+          <label>Email (optional)<input name="email" type="email" defaultValue={customer.email ?? ""} /></label>
           <label>Phone<input name="phone" type="tel" defaultValue={customer.phone ?? ""} /></label>
           <label>Notes<textarea name="notes" defaultValue={customer.notes ?? ""} /></label>
           <div><button type="submit">Save changes</button></div>
@@ -98,7 +101,7 @@ export default async function CustomerProfilePage({
                     <div className="addr-forms">
                       <form action={updateAddress.bind(null, id, a.id)} className="row">
                         <input name="address" defaultValue={a.address} required style={{ flex: 1 }} />
-                        <button type="submit">Save</button>
+                        <SubmitButton>Save</SubmitButton>
                       </form>
                       <form action={deleteAddress.bind(null, id, a.id)}>
                         <ConfirmSubmit message={`Remove "${a.address}" from this client?`} className="link-danger">

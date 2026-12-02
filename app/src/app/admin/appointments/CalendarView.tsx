@@ -143,7 +143,7 @@ export function CalendarView({
         type="button"
         key={a.id + d}
         className={`ap-pill ${a.status}${a.ready_for_upload ? " ready" : ""}`}
-        title={`${STATUS_LABEL[a.status]} · ${a.title}${a.address ? ` · ${a.address} · travel time is an estimate` : ""}${a.ready_for_upload ? " · Ready for upload" : ""}${a.source === "google" ? " · from Google Calendar" : ""}`}
+        title={`${STATUS_LABEL[a.status]} · ${a.customer?.full_name ? a.customer.full_name + " · " : ""}${a.title}${a.address ? ` · ${a.address} · travel time is an estimate` : ""}${a.ready_for_upload ? " · Ready for upload" : ""}${a.source === "google" ? " · from Google Calendar" : ""}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(a);
@@ -152,7 +152,7 @@ export function CalendarView({
         {timed && <span className="t">{timeLabel(a.starts_at)}</span>}
         {a.status === "requested" ? "REQ · " : ""}
         {a.ready_for_upload ? "⬆ " : ""}
-        {a.title}
+        {a.customer?.full_name ? `${a.customer.full_name} · ${a.title}` : a.title}
       </button>
     );
   };
@@ -244,7 +244,7 @@ export function CalendarView({
               const label =
                 it.kind === "block"
                   ? `${timeLabel(startIso)} ${it.block.title || "Unavailable"}`
-                  : `${timeLabel(startIso)} ${it.appt.status === "requested" ? "REQ · " : ""}${it.appt.title}`;
+                  : `${timeLabel(startIso)} ${it.appt.status === "requested" ? "REQ · " : ""}${it.appt.customer?.full_name ? it.appt.customer.full_name + " · " : ""}${it.appt.title}`;
               return (
                 <button
                   type="button"

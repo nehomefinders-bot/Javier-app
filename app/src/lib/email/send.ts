@@ -1,7 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { type BookingEmailInput, adminEmail, customerEmail, type BookingEmailKind } from "./templates";
+import { type BookingEmailInput, adminEmail, customerEmail, formatEastern, type BookingEmailKind } from "./templates";
 import { summarizeEmailStatus, type EmailAttempt, type EmailAttemptStatus } from "./send-status";
 
 export const DEFAULT_FROM = "Javier Rosa Photography <onboarding@resend.dev>";
@@ -84,6 +84,18 @@ async function deliverOne(
     configured: boolean;
   },
 ): Promise<EmailAttempt> {
+  if (!to?.trim()) {
+    const attempt: EmailAttempt = { kind, status: "skipped_no_key" };
+    await logAttempt({
+      kind,
+      to_email: "(none)",
+      appointment_id: opts.appointmentId,
+      submission_id: opts.submissionId,
+      status: "skipped_no_key",
+      error: "No recipient address",
+    });
+    return attempt;
+  }
   if (!opts.configured) {
     const attempt: EmailAttempt = { kind, status: "skipped_no_key" };
     await logAttempt({
@@ -148,14 +160,16 @@ export async function sendBookingEmails(
   const payload: BookingEmailInput = { ...input, replyTo };
 
   const attempts = [
-    await deliverOne("customer_confirmation", input.customerEmail, customerEmail(payload), {
-      from,
-      replyTo,
-      appointmentId: input.appointmentId,
-      submissionId: input.submissionId,
-      transport,
-      configured,
-    }),
+    ...(input.customerEmail?.trim()
+      ? [await deliverOne("customer_confirmation", input.customerEmail, customerEmail(payload), {
+          from,
+          replyTo,
+          appointmentId: input.appointmentId,
+          submissionId: input.submissionId,
+          transport,
+          configured,
+        })]
+      : []),
     await deliverOne("admin_notice", input.adminEmailTo, adminEmail(payload), {
       from,
       replyTo,
@@ -170,4 +184,36 @@ export async function sendBookingEmails(
     status: summarizeEmailStatus(attempts),
     customerEmailed: attempts.some((a) => a.kind === "customer_confirmation" && a.status === "sent"),
   };
+}
+
+/** Admin-only retry of the booking emails for one appointment. Destinations stay the original customer and admin notification addresses. */
+export async function resendAppointmentEmails(appointmentId: string) {
+  const db = createAdminClient();
+  const { data: appt, error } = await db
+    .from("appointments")
+    .select("id, title, service_name, starts_at, ends_at, all_day, address, notes, status, customer:customers(full_name, email, phone)")
+    .eq("id", appointmentId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!appt) throw new Error("Appointment not found");
+  const raw = appt.customer as { full_name?: string; email?: string | null; phone?: string | null } | { full_name?: string; email?: string | null; phone?: string | null }[] | null;
+  const customer = Array.isArray(raw) ? raw[0] ?? null : raw;
+  const settings = await import("@/lib/scheduling/settings").then((m) => m.getSchedulingSettings());
+  const whenLabel = formatEastern(String(appt.starts_at), Boolean(appt.all_day));
+  const mail = await sendBookingEmails({
+    customerName: customer?.full_name || String(appt.title || "Client"),
+    customerEmail: customer?.email || "",
+    customerPhone: customer?.phone,
+    serviceName: String(appt.service_name || appt.title || "Session"),
+    whenLabel,
+    address: (appt.address as string | null) ?? null,
+    notes: (appt.notes as string | null) ?? null,
+    autoConfirmed: appt.status === "scheduled",
+    adminUrl: `${publicSiteUrl()}/admin/appointments`,
+    replyTo: settings.notification_email,
+    adminEmailTo: settings.notification_email,
+    appointmentId,
+  });
+  await db.from("appointments").update({ email_status: mail.status }).eq("id", appointmentId);
+  return mail;
 }

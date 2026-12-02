@@ -9,7 +9,10 @@ import { createClient } from "@/lib/supabase/server";
 
 const customerSchema = z.object({
   full_name: z.string().trim().min(1, "Name is required").max(200),
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  email: z.preprocess(
+    (v) => (v == null || String(v).trim() === "" ? null : String(v).trim().toLowerCase()),
+    z.string().email("Enter a valid email").nullable(),
+  ),
   phone: z.string().trim().max(40).optional().transform((v) => v || null),
   notes: z.string().trim().max(5000).optional().transform((v) => v || null),
 });

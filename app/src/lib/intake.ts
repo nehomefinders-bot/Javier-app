@@ -16,6 +16,7 @@ import {
   slotRevalidation,
   slotRevalidationMessage,
 } from "@/lib/booking/validate";
+import { bookingWindow, bookingWindowMessage, dateInBookingWindow } from "@/lib/booking/window";
 
 /**
  * Public inquiry / booking form (no login).
@@ -138,7 +139,7 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
   if (!chosenServices.length) throw new IntakeError("Please choose what you're planning.");
   const needsProperty = chosenServices.some((s) => s.uses_property_details);
   if (needsProperty) {
-    if (!input.property_address) throw new IntakeError("Enter the property address.");
+    if (!input.property_address) throw new IntakeError("Enter the address / location of the shoot.");
     if (!(input.sqft && input.sqft > 0)) throw new IntakeError("Enter the property's approximate square footage.");
   }
   const chosenAddons = addons.filter((a) => input.addon_ids.includes(a.id));
@@ -150,6 +151,13 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
   const serviceNames = chosenServices.map((s) => s.name);
   const settings = await getSchedulingSettings();
   const autoConfirm = Boolean(settings.auto_confirm_online_bookings);
+  if (input.event_date) {
+    const win = bookingWindow(settings.online_booking_window_days, new Date(), settings.timezone);
+    if (!dateInBookingWindow(input.event_date, settings.online_booking_window_days, new Date(), settings.timezone)) {
+      throw new IntakeError(bookingWindowMessage(win.days, win.max), 422, "date_window");
+    }
+  }
+
 
   const details = {
     services: serviceNames,
@@ -171,7 +179,7 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
     estimate_lines: estimate.lines,
   };
 
-  const address = (needsProperty ? input.property_address : input.venue) ?? null;
+  const address = (input.property_address || input.venue) ?? null;
   const people = input.partner_name ? `${input.name} & ${input.partner_name}` : input.name;
 
   const slotTimes = input.starts_at && input.ends_at ? isoPair(input.starts_at, input.ends_at) : null;
@@ -192,7 +200,7 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
     name: input.name,
     email: input.email,
     phone: input.phone,
-    address: needsProperty ? input.property_address : null,
+    address,
     service_id: chosenServices[0].id,
     service_name: serviceNames.join(" + "),
     notes: input.heard_about ? `Heard about us: ${input.heard_about}` : null,
@@ -201,7 +209,7 @@ export async function submitIntake(input: IntakeInput, ipHash: string | null): P
   const dateLabel = input.event_date
     ? new Date(`${input.event_date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     : null;
-  const title = [serviceNames.join(" + "), needsProperty ? input.property_address : people, dateLabel]
+  const title = [serviceNames.join(" + "), address || people, dateLabel]
     .filter(Boolean)
     .join(" · ")
     .slice(0, 200);

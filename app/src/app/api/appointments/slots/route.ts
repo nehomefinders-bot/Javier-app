@@ -1,4 +1,7 @@
 import { recommendedSlots, recommendedSlotsRange } from "@/lib/calendar/slots";
+import { getSession, isAdmin } from "@/lib/auth";
+import { getSchedulingSettings } from "@/lib/scheduling/settings";
+import { bookingWindow, bookingWindowMessage, dateInBookingWindow } from "@/lib/booking/window";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -25,6 +28,17 @@ export async function GET(request: Request) {
   const serviceId = u.searchParams.get("service_id") || undefined;
   const address = u.searchParams.get("address")?.trim() || undefined;
   try {
+    const session = await getSession();
+    if (!isAdmin(session)) {
+      const settings = await getSchedulingSettings();
+      const win = bookingWindow(settings.online_booking_window_days, new Date(), settings.timezone);
+      const dates = from && to ? [from, to] : [date || from];
+      for (const d of dates) {
+        if (d && !dateInBookingWindow(d, settings.online_booking_window_days, new Date(), settings.timezone)) {
+          return Response.json({ error: bookingWindowMessage(win.days, win.max) }, { status: 422, headers: NO_STORE });
+        }
+      }
+    }
     const body =
       from && to
         ? await recommendedSlotsRange({ from, to, durationMin: minutes, serviceId, address })

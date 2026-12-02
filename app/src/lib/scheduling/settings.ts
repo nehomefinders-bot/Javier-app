@@ -36,6 +36,7 @@ export interface SchedulingSettings {
   google_routes_daily_cap: number;
   notification_email: string;
   auto_confirm_online_bookings: boolean;
+  online_booking_window_days: number;
   updated_at: string | null;
 }
 
@@ -85,6 +86,7 @@ function normalize(row: {
   google_routes_daily_cap?: number | null;
   notification_email?: string | null;
   auto_confirm_online_bookings?: boolean | null;
+  online_booking_window_days?: number | null;
   updated_at?: string | null;
 }): SchedulingSettings {
   const miles = row.max_travel_miles == null || row.max_travel_miles === "" ? null : Number(row.max_travel_miles);
@@ -101,6 +103,7 @@ function normalize(row: {
     google_routes_daily_cap: Math.min(Math.max(row.google_routes_daily_cap ?? 200, 0), 100_000),
     notification_email: (row.notification_email ?? "nehomefinders@gmail.com").trim() || "nehomefinders@gmail.com",
     auto_confirm_online_bookings: Boolean(row.auto_confirm_online_bookings),
+    online_booking_window_days: Math.min(Math.max(row.online_booking_window_days ?? 60, 1), 365),
     updated_at: row.updated_at ?? null,
   };
 }
@@ -157,6 +160,7 @@ export async function updateSchedulingSettings(
     google_routes_daily_cap: patch.google_routes_daily_cap ?? current.google_routes_daily_cap,
     notification_email: patch.notification_email ?? current.notification_email,
     auto_confirm_online_bookings: patch.auto_confirm_online_bookings ?? current.auto_confirm_online_bookings,
+    online_booking_window_days: patch.online_booking_window_days ?? current.online_booking_window_days,
   });
   const db = createAdminClient();
   const hoursJson: Record<string, DayHours> = {};
@@ -176,6 +180,7 @@ export async function updateSchedulingSettings(
       google_routes_daily_cap: next.google_routes_daily_cap,
       notification_email: next.notification_email,
       auto_confirm_online_bookings: next.auto_confirm_online_bookings,
+      online_booking_window_days: next.online_booking_window_days,
     })
     .select("*")
     .single();

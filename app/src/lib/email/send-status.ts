@@ -15,3 +15,12 @@ export function summarizeEmailStatus(attempts: EmailAttempt[]): "sent" | "partia
   if (attempts.some((a) => a.status === "sent") && attempts.some((a) => a.status !== "sent")) return "partial";
   return "failed";
 }
+
+export function emailStatusLabel(status?: string | null): string | null {
+  if (!status) return null;
+  if (status === "sent") return "Email sent";
+  if (status === "partial") return "Email partially sent";
+  if (status === "skipped_no_key") return "Email not sent (no key)";
+  if (status === "failed") return "Email not sent: sending domain not verified yet";
+  return status;
+}

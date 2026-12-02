@@ -94,3 +94,29 @@
 .ap-abs.scheduled { background: #0a93b6; color: #fff; }
 .ap-abs.completed { background: #173b58; color: #fff; }
 .ap-abs.cancelled { background: #f6e7e9; color: #7a1f2b; text-decoration: line-through; }
+
+.ap-cust-hits {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 1px solid #c3cfdf;
+  border-radius: 11px;
+  background: #fff;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.ap-cust-hits li button {
+  width: 100%;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  justify-content: flex-start;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+}
+.ap-cust-hits li button:hover { background: #f3f6fb; }

@@ -5,8 +5,11 @@ import type { PublicCalendarConfig } from "@/lib/calendar/config";
 import type { Appointment, AvailabilityBlock, CalendarSyncSummary } from "@/lib/calendar/types";
 import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
+import { Toast } from "@/components/Toast";
+import { emailStatusLabel } from "@/lib/email/send-status";
 import { CalendarView } from "./CalendarView";
 import { AdminSlotPicker, AppointmentTravelHints } from "./AppointmentsTravel";
+import { CustomerPicker, type PickedCustomer } from "./CustomerPicker";
 
 class ApiError extends Error {
   constructor(
@@ -52,6 +55,8 @@ interface Form {
   all_day: boolean;
   address: string;
   notes: string;
+  customer: PickedCustomer | null;
+  projectId: string;
   slot_override?: boolean;
   override_prompt?: string;
 }
@@ -160,7 +165,7 @@ export function AppointmentsBoard({
     const endMin = h * 60 + mi + 120;
     const end = `${String(Math.min(23, Math.floor(endMin / 60))).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
     setBlockForm(null);
-    setForm({ title: "", service_name: "", date: d, start, end, all_day: false, address: "", notes: "" });
+    setForm({ title: "", service_name: "", date: d, start, end, all_day: false, address: "", notes: "", customer: null, projectId: "" });
   }
   function openBlock(day?: string, time?: string, existing?: AvailabilityBlock) {
     const d = day ?? (existing ? ymd(existing.starts_at) : ymd(new Date().toISOString()));
@@ -176,6 +181,8 @@ export function AppointmentsBoard({
         all_day: existing.all_day,
         address: "",
         notes: existing.notes ?? "",
+        customer: null,
+        projectId: "",
       });
       return;
     }
@@ -183,7 +190,7 @@ export function AppointmentsBoard({
     const [h, mi] = start.split(":").map(Number);
     const endMin = h * 60 + mi + 60;
     const end = `${String(Math.min(23, Math.floor(endMin / 60))).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
-    setBlockForm({ title: "Unavailable", service_name: "", date: d, start, end, all_day: false, address: "", notes: "" });
+    setBlockForm({ title: "Unavailable", service_name: "", date: d, start, end, all_day: false, address: "", notes: "", customer: null, projectId: "" });
   }
   function openEdit(a: Appointment) {
     setForm({
@@ -197,6 +204,17 @@ export function AppointmentsBoard({
       all_day: a.all_day,
       address: a.address ?? "",
       notes: a.notes ?? "",
+      customer: a.customer_id
+        ? {
+            id: a.customer_id,
+            full_name: a.customer?.full_name ?? "Client",
+            email: a.customer?.email ?? null,
+            phone: a.customer?.phone ?? null,
+            projects: [],
+            addresses: [],
+          }
+        : null,
+      projectId: a.project_id ?? "",
     });
   }
 
@@ -216,6 +234,8 @@ export function AppointmentsBoard({
         all_day: form.all_day,
         address: form.address.trim() || null,
         notes: form.notes.trim() || null,
+        customer_id: form.customer?.id ?? null,
+        project_id: form.projectId || null,
       };
       const payload = { ...body, title: body.title ?? undefined, slot_override: form.slot_override || undefined };
       let r: Appointment & { travel_warning?: { message: string } | null };
@@ -286,7 +306,7 @@ export function AppointmentsBoard({
           <span>{a.all_day ? (a.status === "requested" ? "Time not set" : "All day") : `${timeLabel(a.starts_at)} – ${timeLabel(a.ends_at)}`}</span>
         </div>
         <div>
-          <div className="ap-title">{a.title}</div>
+          <div className="ap-title">{a.customer?.full_name ? `${a.customer.full_name} · ${a.title}` : a.title}</div>
           <div className="ap-meta">
             {a.address && <span>{a.address}</span>}
             {a.customer?.phone && <span>{a.customer.phone}</span>}
@@ -295,10 +315,11 @@ export function AppointmentsBoard({
             {a.ready_for_upload && <span className="ap-chip ready">Ready for upload</span>}
             {a.slot_override && <span className="ap-chip warn">Slot override</span>}
             {a.status === "cancelled" && <span className="ap-chip muted">Cancelled</span>}
-            {a.email_status === "sent" && <span className="ap-chip muted">Email sent</span>}
-            {a.email_status === "partial" && <span className="ap-chip warn">Email partial</span>}
-            {a.email_status === "failed" && <span className="ap-chip err">Email failed</span>}
-            {a.email_status === "skipped_no_key" && <span className="ap-chip muted">Email not sent (no key)</span>}
+            {a.email_status && (
+              <span className={`ap-chip ${a.email_status === "failed" ? "err" : a.email_status === "partial" ? "warn" : "muted"}`}>
+                {emailStatusLabel(a.email_status)}
+              </span>
+            )}
             {syncChip(a)}
             {a.google_html_link && (
               <a href={a.google_html_link} target="_blank" rel="noreferrer">
@@ -379,11 +400,7 @@ export function AppointmentsBoard({
         </button>
       </div>
 
-      {msg && (
-        <div className={`card mt-small ${msg.error || msg.warn ? "mt-warn" : ""}`} style={{ marginBottom: 12 }}>
-          {msg.text}
-        </div>
-      )}
+      {msg && <Toast text={msg.text} error={Boolean(msg.error)} onDone={() => setMsg(null)} />}
 
       <div className="card ap-conn">
         <div className="mt-eyebrow dark">Calendar connection {config.temp ? "(TEMP)" : ""}</div>
@@ -453,9 +470,23 @@ export function AppointmentsBoard({
       </div>
 
       {form && (
-        <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <form className="card stack" onSubmit={save}>
+        <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && !busy && setForm(null)}>
+          <form className="card stack ap-sheet" onSubmit={save}>
+            <div className="ap-sheet-body">
             <h2 style={{ margin: 0 }}>{form.id ? (form.appt?.status === "scheduled" ? "Reschedule appointment" : "Edit appointment") : "New appointment"}</h2>
+            <CustomerPicker
+              value={form.customer}
+              projectId={form.projectId}
+              onChange={(customer, projectId, address) =>
+                setForm({
+                  ...form,
+                  customer,
+                  projectId,
+                  address: address && !form.address.trim() ? address : form.address,
+                  title: form.title || (customer ? `${form.service_name || "Session"} – ${customer.full_name}` : form.title),
+                })
+              }
+            />
             {form.override_prompt && (
               <div className="mt-small mt-warn">
                 {form.override_prompt}
@@ -556,34 +587,55 @@ export function AppointmentsBoard({
               Notes
               <textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
-            {form.appt && (
-              <div className="row">
-                {form.appt.status === "requested" && (
-                  <button type="button" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "confirm"); }}>Confirm</button>
+            </div>
+            <div className="ap-sheet-footer">
+                {form.appt?.status === "requested" && (
+                  <button type="button" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "confirm"); }}>{busy === form.appt.id ? "Saving…" : "Confirm"}</button>
                 )}
-                {form.appt.status === "scheduled" && (
-                  <button type="button" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "complete"); }}>Mark complete</button>
+                {form.appt?.status === "scheduled" && (
+                  <button type="button" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "complete"); }}>{busy === form.appt.id ? "Saving…" : "Mark complete"}</button>
                 )}
-                {(form.appt.status === "requested" || form.appt.status === "scheduled") && (
+                {(form.appt?.status === "requested" || form.appt?.status === "scheduled") && (
                   <button type="button" className="secondary" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "cancel"); }}>Cancel appointment</button>
                 )}
-                {(form.appt.status === "cancelled" || form.appt.status === "completed") && (
+                {(form.appt?.status === "cancelled" || form.appt?.status === "completed") && (
                   <button type="button" className="secondary" disabled={!!busy} onClick={() => { const a = form.appt!; setForm(null); act(a, "reopen"); }}>Reopen</button>
                 )}
-              </div>
-            )}
-            <div className="row">
+                {form.appt && (form.appt.email_status === "failed" || form.appt.email_status === "skipped_no_key" || form.appt.email_status === "partial" || form.appt.email_status === "sent") && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={!!busy}
+                    onClick={async () => {
+                      setBusy("form");
+                      setMsg(null);
+                      try {
+                        const r = await api<{ email_status: string }>(`/api/appointments/${form.appt!.id}`, { method: "PATCH", body: JSON.stringify({ action: "resend_email" }) });
+                        await reload();
+                        setForm((f) => f && f.appt ? { ...f, appt: { ...f.appt, email_status: r.email_status } } : f);
+                        const ok = r.email_status === "sent" || r.email_status === "partial";
+                        setMsg({ text: ok ? "Email sent again." : (emailStatusLabel(r.email_status) ?? "Could not send email."), error: !ok });
+                      } catch (err) {
+                        setMsg({ text: (err as Error).message, error: true });
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    {busy === "form" ? "Sending…" : "Resend email"}
+                  </button>
+                )}
               <button type="submit" disabled={busy === "form"}>{busy === "form" ? "Saving…" : "Save"}</button>
-              <button type="button" className="secondary" onClick={() => setForm(null)}>Close</button>
+              <button type="button" className="secondary" disabled={busy === "form"} onClick={() => setForm(null)}>Close</button>
             </div>
           </form>
         </div>
       )}
 
       {blockForm && (
-        <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && setBlockForm(null)}>
+        <div className="mt-modal" onClick={(e) => e.target === e.currentTarget && !busy && setBlockForm(null)}>
           <form
-            className="card stack"
+            className="card stack ap-sheet"
             onSubmit={async (e) => {
               e.preventDefault();
               setBusy("block");
@@ -608,6 +660,7 @@ export function AppointmentsBoard({
               }
             }}
           >
+            <div className="ap-sheet-body">
             <h2 style={{ margin: 0 }}>{blockForm.id ? "Blocked time" : "Block time"}</h2>
             <p className="muted mt-small">This time is hidden from recommended booking slots. It does not send calendar invitations.</p>
             <label>
@@ -639,7 +692,8 @@ export function AppointmentsBoard({
               Notes
               <textarea rows={2} value={blockForm.notes} onChange={(e) => setBlockForm({ ...blockForm, notes: e.target.value })} />
             </label>
-            <div className="row">
+            </div>
+            <div className="ap-sheet-footer">
               <button type="submit" disabled={busy === "block"}>{busy === "block" ? "Saving…" : "Save"}</button>
               {blockForm.id && (
                 <button

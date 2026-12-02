@@ -9,8 +9,9 @@ import { ensureGalleryForProject, setGalleryAccess } from "@/lib/galleries";
 export async function openGallery(formData: FormData) {
   await requireAdmin();
   const projectId = String(formData.get("project_id") ?? "");
+  const title = String(formData.get("title") ?? "").trim() || null;
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) redirect("/admin/galleries?error=Choose+a+project");
-  const galleryId = await ensureGalleryForProject(projectId);
+  const galleryId = await ensureGalleryForProject(projectId, title);
   revalidatePath("/admin/galleries");
   redirect(`/admin/galleries/${galleryId}`);
 }

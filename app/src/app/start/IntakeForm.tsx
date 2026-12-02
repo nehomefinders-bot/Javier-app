@@ -37,10 +37,12 @@ export function IntakeForm({
   services,
   addons,
   contactName,
+  bookingWindowDays = 60,
 }: {
   services: ServiceRule[];
   addons: AddonRule[];
   contactName: string;
+  bookingWindowDays?: number;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [f, setF] = useState({
@@ -63,6 +65,7 @@ export function IntakeForm({
   });
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState<Done | null>(null);
   const [pending, start] = useTransition();
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -82,7 +85,7 @@ export function IntakeForm({
   );
   const prep = chosen.reduce((n, s) => n + (s.prep_buffer_minutes ?? 0), 0);
   const slotMinutes = estimate.minutes + prep;
-  const addressForSlots = (needsProperty ? f.property_address : f.venue).trim();
+  const addressForSlots = f.property_address.trim();
 
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
@@ -141,21 +144,35 @@ export function IntakeForm({
     (k: keyof typeof f, clean?: (v: string) => string) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       setError(null);
+      setFieldErrors((errs) => ({ ...errs, [k]: "" }));
       setF((s) => ({ ...s, [k]: clean ? clean(e.target.value) : e.target.value }));
     };
   const digits = (v: string) => v.replace(/[^\d]/g, "");
 
   function toggle(id: string) {
     setError(null);
+    setFieldErrors((errs) => ({ ...errs, service_ids: "" }));
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const nextErrors: Record<string, string> = {};
+    if (!picked.length) nextErrors.service_ids = "Please choose a service to continue.";
+    if (!f.name.trim()) nextErrors.name = "Your name is required.";
+    if (!f.email.trim()) nextErrors.email = "Enter a valid email.";
+    if (needsProperty && !f.property_address.trim()) nextErrors.property_address = "Enter the address / location of the shoot.";
+    if (needsProperty && !(Number(f.sqft) > 0)) nextErrors.sqft = "Enter the property's approximate square footage.";
+    if (!f.plans.trim()) nextErrors.plans = "Tell us a little about your plans.";
+    if (f.event_date && (f.event_date < dateMin || f.event_date > dateMax)) {
+      nextErrors.event_date = `Please choose a date on or before ${dateMax}.`;
+    }
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      setError(Object.values(nextErrors)[0]);
+      return;
+    }
     setError(null);
-    if (!picked.length) return setError("Choose what you're planning.");
-    if (needsProperty && !f.property_address.trim()) return setError("Enter the property address.");
-    if (needsProperty && !(Number(f.sqft) > 0)) return setError("Enter the property's approximate square footage.");
 
     const payload = {
       ...f,
@@ -163,7 +180,8 @@ export function IntakeForm({
       addon_ids: chosenAddons.map((a) => a.id),
       starts_at: pickedSlot?.starts_at ?? "",
       ends_at: pickedSlot?.ends_at ?? "",
-      ...(needsProperty ? {} : { property_address: "", property_type: "", sqft: "", bedrooms: "", bathrooms: "", occupancy: "" }),
+      venue: f.venue || f.property_address,
+      ...(needsProperty ? {} : { property_type: "", sqft: "", bedrooms: "", bathrooms: "", occupancy: "" }),
     };
     start(async () => {
       const res = await submitIntakeAction(JSON.stringify(payload));
@@ -211,12 +229,12 @@ export function IntakeForm({
   }
 
   const dateMin = easternYmdPlus(0);
-  const dateMax = easternYmdPlus(13);
+  const dateMax = easternYmdPlus(Math.max(1, bookingWindowDays) - 1);
   const submitting = pickedSlot ? "Sending request…" : "Sending…";
   const submitLabel = pickedSlot ? "Request this time" : "Send inquiry";
 
   return (
-    <form onSubmit={submit} className="jr-form">
+    <form onSubmit={submit} className="jr-form" noValidate>
       <p className="jr-eyebrow">Inquiry form</p>
       <h2 className="jr-title">
         Check <em>your date</em>
@@ -227,6 +245,7 @@ export function IntakeForm({
         <label className="jr-field">
           <span>Your name *</span>
           <input value={f.name} onChange={set("name")} required maxLength={200} autoComplete="name" placeholder="First & last name" />
+          {fieldErrors.name && <p className="jr-field-error">{fieldErrors.name}</p>}
         </label>
         <label className="jr-field">
           <span>Partner&apos;s name</span>
@@ -235,13 +254,14 @@ export function IntakeForm({
         <label className="jr-field">
           <span>Email *</span>
           <input type="email" value={f.email} onChange={set("email")} required maxLength={320} autoComplete="email" placeholder="you@email.com" />
+          {fieldErrors.email && <p className="jr-field-error">{fieldErrors.email}</p>}
         </label>
         <label className="jr-field">
           <span>Phone</span>
           <input type="tel" value={f.phone} onChange={set("phone")} maxLength={40} autoComplete="tel" placeholder="(555) 555-5555" />
         </label>
 
-        <fieldset className="jr-field jr-span">
+        <fieldset className={`jr-field jr-span${fieldErrors.service_ids ? " jr-invalid" : ""}`}>
           <legend>What are you planning? *</legend>
           <div className="jr-chips">
             {services.map((s) => (
@@ -256,16 +276,26 @@ export function IntakeForm({
               </button>
             ))}
           </div>
+          {fieldErrors.service_ids && <p className="jr-field-error">{fieldErrors.service_ids}</p>}
         </fieldset>
+
+        <label className={`jr-field jr-span${fieldErrors.property_address ? " jr-invalid" : ""}`}>
+          <span>Address / location of the shoot{needsProperty ? " *" : ""}</span>
+          <input
+            value={f.property_address}
+            onChange={set("property_address")}
+            required={needsProperty}
+            maxLength={500}
+            autoComplete="street-address"
+            placeholder="Street, city, state, zip"
+          />
+          {fieldErrors.property_address && <p className="jr-field-error">{fieldErrors.property_address}</p>}
+        </label>
 
         {needsProperty && (
           <div className="jr-span jr-property">
             <p className="jr-sub">About the property</p>
             <div className="jr-grid">
-              <label className="jr-field jr-span">
-                <span>Property address *</span>
-                <input value={f.property_address} onChange={set("property_address")} maxLength={500} autoComplete="street-address" placeholder="Street, city, state, zip" />
-              </label>
               <label className="jr-field">
                 <span>Property type</span>
                 <select value={f.property_type} onChange={set("property_type")}>
@@ -278,6 +308,7 @@ export function IntakeForm({
               <label className="jr-field">
                 <span>Square footage *</span>
                 <input inputMode="numeric" value={f.sqft} onChange={set("sqft", digits)} placeholder="e.g. 2200" />
+                {fieldErrors.sqft && <p className="jr-field-error">{fieldErrors.sqft}</p>}
               </label>
               <label className="jr-field">
                 <span>Bedrooms</span>
@@ -327,13 +358,14 @@ export function IntakeForm({
           </div>
         )}
 
-        <label className="jr-field">
+        <label className={`jr-field${fieldErrors.event_date ? " jr-invalid" : ""}`}>
           <span>Preferred date</span>
           <input type="date" value={f.event_date} onChange={set("event_date")} min={dateMin} max={dateMax} />
+          {fieldErrors.event_date && <p className="jr-field-error">{fieldErrors.event_date}</p>}
         </label>
         <label className="jr-field">
-          <span>Venue / location</span>
-          <input value={f.venue} onChange={set("venue")} maxLength={300} placeholder={'Venue, city or "not sure yet"'} />
+          <span>Venue name (optional)</span>
+          <input value={f.venue} onChange={set("venue")} maxLength={300} placeholder={'Venue or "not sure yet"'} />
         </label>
 
         <div className="jr-field jr-span jr-slots" aria-live="polite">
@@ -399,6 +431,7 @@ export function IntakeForm({
         <label className="jr-field jr-span">
           <span>Tell me about your plans *</span>
           <textarea value={f.plans} onChange={set("plans")} required maxLength={4000} placeholder="Your vision, timeline, must-have moments, questions…" />
+          {fieldErrors.plans && <p className="jr-field-error">{fieldErrors.plans}</p>}
         </label>
         {/* spam trap: hidden from people */}
         <label className="jr-hp" aria-hidden="true">

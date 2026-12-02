@@ -1,5 +1,7 @@
 "use client";
 
+import { Toast } from "@/components/Toast";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MonthlyMileage, PublicSettings, Trip } from "@/lib/mileage/types";
 import { IRS_STANDARD, PURPOSE_OPTIONS, rateFor } from "@/lib/mileage/types";
@@ -180,11 +182,14 @@ export function MileageTracker({
 
   async function removeTrip(t: Trip) {
     if (!confirm(`Remove the ${t.trip_date} trip (${fmtMi(t.miles)} mi) from the log?`)) return;
+    const previous = trips;
+    setTrips((list) => list.filter((x) => x.id !== t.id));
     try {
       await api(`/api/mileage/trips/${t.id}`, { method: "DELETE" });
-      await refresh();
       flash("Trip removed");
+      await refresh();
     } catch (e) {
+      setTrips(previous);
       flash((e as Error).message, true);
     }
   }
@@ -230,11 +235,7 @@ export function MileageTracker({
         </div>
       </div>
 
-      {toast && (
-        <div className={`alert${toast.error ? " alert-error" : ""}`} role="status">
-          {toast.text}
-        </div>
-      )}
+      {toast && <Toast text={toast.text} error={toast.error} onDone={() => setToast(null)} />}
 
       <section className="mt-total">
         <div>

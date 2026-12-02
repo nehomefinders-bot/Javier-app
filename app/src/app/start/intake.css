@@ -151,3 +151,5 @@ button.jr-btn:disabled { opacity: 0.6; cursor: wait; }
 .jr-slots { display: grid; gap: 12px; }
 .jr-slots > span { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jr-dim); }
 .jr-slot-note { margin: 0; color: var(--jr-dim); font-size: 15.5px; line-height: 1.5; }
+.jr-field-error { margin: 6px 0 0; color: #9b2c1f; font-size: 13.5px; letter-spacing: 0; text-transform: none; }
+.jr-invalid input, .jr-invalid textarea, .jr-invalid select { border-color: #c98980; }

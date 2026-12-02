@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { openGallery } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
 import { formatBytes, statusLabel } from "./format";
 import "./galleries.css";
 
@@ -98,7 +99,7 @@ export default async function GalleriesPage({
                   </div>
                   <form action={openGallery}>
                     <input type="hidden" name="project_id" value={p.id} />
-                    <button type="submit">Upload photos</button>
+                    <SubmitButton>Upload photos</SubmitButton>
                   </form>
                 </li>
               ))}
@@ -128,8 +129,12 @@ export default async function GalleriesPage({
                   ))}
                 </select>
               </label>
+              <label>
+                Gallery title (optional)
+                <input name="title" maxLength={200} placeholder="Defaults to the project name" />
+              </label>
               <div>
-                <button type="submit">Create gallery</button>
+                <SubmitButton>Create gallery</SubmitButton>
               </div>
             </form>
           )}

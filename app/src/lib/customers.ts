@@ -14,7 +14,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 export const matchOrCreateInput = z.object({
   name: z.string().trim().min(1).max(200),
-  email: z.string().trim().email().max(320),
+  email: z.preprocess(
+    (v) => (v == null || String(v).trim() === "" ? null : String(v).trim().toLowerCase()),
+    z.string().email().max(320).nullable(),
+  ),
   phone: z.string().trim().max(40).optional().nullable(),
   address: z.string().trim().max(500).optional().nullable(),
   service_id: z.string().uuid().optional().nullable(),
@@ -36,12 +39,12 @@ export async function matchOrCreateCustomer(
   input: MatchOrCreateInput,
 ): Promise<MatchOrCreateResult> {
   const db = createAdminClient();
-  const email = input.email.toLowerCase();
+  const email = input.email ? input.email.toLowerCase() : null;
   const phone = normPhone(input.phone);
 
-  // 1. Match by email, then by phone
+  // 1. Match by email (only when one is given), then by phone
   let customerId: string | null = null;
-  {
+  if (email) {
     const { data } = await db.from("customers").select("id").eq("email", email).maybeSingle();
     if (data) customerId = data.id;
   }
@@ -59,9 +62,10 @@ export async function matchOrCreateCustomer(
       .select("id")
       .single();
     if (error) {
-      if (error.code === "23505") {
-        const { data: again } = await db.from("customers").select("id").eq("email", email).single();
-        customerId = again!.id;
+      if (error.code === "23505" && email) {
+        const { data: again } = await db.from("customers").select("id").eq("email", email).maybeSingle();
+        if (!again) throw error;
+        customerId = again.id;
       } else {
         throw error;
       }

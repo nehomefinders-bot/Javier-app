@@ -41,20 +41,38 @@ export function AppShell({
             <div className="sub">BUSINESS DASHBOARD</div>
           </div>
           <nav className="nav">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={item.key === active ? "active" : undefined}
-                {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              >
-                <span className="ico" aria-hidden="true">
-                  {item.svg ? <Icon svg={item.svg} /> : item.glyph}
-                </span>
-                {item.label}
-                {item.live && <span className="live-dot" title="Live data" />}
-              </Link>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const className = item.key === active ? "active" : undefined;
+              const inner = (
+                <>
+                  <span className="ico" aria-hidden="true">
+                    {item.svg ? <Icon svg={item.svg} /> : item.glyph}
+                  </span>
+                  {item.label}
+                  {item.live && <span className="live-dot" title="Live data" />}
+                </>
+              );
+              // Live app pages use Next Link. Dashboard sections live at
+              // "/" (static HTML), so a plain <a> does a full load and
+              // avoids a background 404 from RSC prefetch of "/".
+              if (!item.live) {
+                return (
+                  <a
+                    key={item.key}
+                    href={item.href}
+                    className={className}
+                    {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  >
+                    {inner}
+                  </a>
+                );
+              }
+              return (
+                <Link key={item.key} href={item.href} className={className}>
+                  {inner}
+                </Link>
+              );
+            })}
           </nav>
           <div className="signout-box">
             <span>{email}</span>

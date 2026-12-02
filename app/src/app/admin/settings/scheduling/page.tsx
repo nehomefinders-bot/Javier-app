@@ -58,7 +58,16 @@ export default async function SchedulingPage({
               Slot start interval (minutes)
               <input name="slot_interval_minutes" type="number" min={5} max={240} step={5} defaultValue={settings.slot_interval_minutes} required />
             </label>
+            <label>
+              Online booking window (days)
+              <input name="online_booking_window_days" type="number" min={1} max={365} step={1} defaultValue={settings.online_booking_window_days} required />
+            </label>
           </div>
+          <p className="sch-help">
+            The online booking window is how far ahead a customer can pick a date on the public form
+            (default 60 days). The date picker, open-times list, and booking save all use the same window.
+            Appointments you add yourself in the dashboard are not limited by it.
+          </p>
           <p className="sch-help">
             The gap kept between two jobs is the greater of the default buffer and the driving time
             (or the default travel time when an address is missing or cannot be geocoded). The two

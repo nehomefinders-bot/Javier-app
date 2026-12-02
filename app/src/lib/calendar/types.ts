@@ -27,7 +27,7 @@ export interface Appointment {
   email_status?: string | null;
   created_at: string;
   updated_at: string;
-  customer?: { full_name: string; email: string; phone: string | null } | null;
+  customer?: { full_name: string; email: string | null; phone: string | null } | null;
 }
 
 /** Shape of GET /api/appointments/upcoming (Aileen's dashboard pipeline). */
