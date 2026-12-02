@@ -113,7 +113,7 @@ export default async function ProjectPage({
       {error && <p className="alert alert-error">{error}</p>}
       {saved && <p className="alert alert-ok">Project saved.</p>}
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", alignItems: "start" }}>
         <form action={save} className="card stack">
           <h2 style={{ marginTop: 0 }}>Project details</h2>
           <label>

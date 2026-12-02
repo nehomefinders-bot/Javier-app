@@ -64,7 +64,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
       </div>
       <SettingsTabs active="intake" />
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", marginBottom: 8 }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", marginBottom: 8 }}>
         <div className="card stack">
           <h2 style={{ margin: 0 }}>Share the form</h2>
           <p className="muted">Send this link to clients or put it on your website, social bio or email signature.</p>

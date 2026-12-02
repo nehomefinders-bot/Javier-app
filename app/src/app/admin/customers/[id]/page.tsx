@@ -77,7 +77,7 @@ export default async function CustomerProfilePage({
       {error && <p className="alert alert-error">{error}</p>}
       {saved && <p className="alert">Saved.</p>}
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>
         <form action={update} className="card stack">
           <h2 style={{ marginTop: 0 }}>Contact info</h2>
           <label>Full name<input name="full_name" defaultValue={customer.full_name} required /></label>

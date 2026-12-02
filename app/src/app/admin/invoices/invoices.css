@@ -1,8 +1,10 @@
 /* A6 Invoices */
-.inv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-.inv-stats .card { display: grid; gap: 2px; align-content: start; }
+.inv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; margin-bottom: 16px; }
+.inv-stats .card { display: grid; gap: 2px; align-content: start; min-width: 0; }
 .inv-stats strong { font: 26px Georgia, serif; color: #091c36; }
-.inv-stats .inv-new { gap: 8px; }
+.inv-stats .inv-new { gap: 8px; min-width: 0; }
+.inv-new select, .inv-new button { width: 100%; max-width: 100%; min-width: 0; }
+.inv-new button { justify-content: center; }
 .inv-red { color: var(--danger) !important; }
 .inv-green { color: var(--ok) !important; }
 .badge.overdue { background: #fdecea; color: var(--danger); }
