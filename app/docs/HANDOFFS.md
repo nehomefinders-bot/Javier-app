@@ -371,10 +371,16 @@ views (TEMP badge and Google read-sync unchanged). The admin can:
 - **Reschedule or cancel** from the calendar/edit panel (cancel never deletes
   the appointment).
 - **Override a recommended slot:** if the chosen time is outside the hours
-  (or on a day off) from Settings > Scheduling, overlaps a block, or overlaps
-  another appointment (including the default buffer after each job), the save
-  is rejected (HTTP 409) until the admin ticks "Override the recommended slots
-  and book this time anyway" (`appointments.slot_override`).
+  (or on a day off) from Settings > Scheduling, overlaps a block, does not
+  leave enough travel time between jobs, or overlaps another appointment,
+  the save is rejected (HTTP 409) until the admin ticks "Override the
+  recommended slots and book this time anyway" (`appointments.slot_override`).
+  That flag may bypass hours, days off, blocks, and travel-time rules. It
+  may also double-book, but only when it is ticked — two customers cannot
+  silently take the same slot. A Postgres trigger with a transaction
+  advisory lock enforces this on every save (admin create/edit/reschedule,
+  public/booking, and intake). Google Calendar imports are stored even if
+  they already overlap in the feed, so they still block new bookings.
 - A travel-radius **warning** (not a hard block) is returned on create/update
   as `travel_warning` when the appointment address is farther than
   `scheduling_settings.max_travel_miles` from the mileage home address. If
@@ -382,16 +388,25 @@ views (TEMP badge and Google read-sync unchanged). The admin can:
 
 ### Recommended slots for the booking / inquiry form
 
-`GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60&service_id=<uuid>` —
-public, no login. Returns only free `{ starts_at, ends_at }` times in the
-scheduling timezone. No client names. Hours, days off, the gap between jobs,
-and the start interval come from `public.scheduling_settings` (Settings >
-Scheduling), not from hardcoded Mon–Sat 9–5. When `service_id` is given, slot
-length is the service duration (or `minutes`, if also provided) plus that
-service's `prep_buffer_minutes`. Defaults if settings are missing remain
-Monday–Saturday 9:00–17:00 America/New_York, Sunday closed, 30-minute starts
-and a 30-minute gap. Migrations: `0012_admin_calendar.sql`,
-`0014_scheduling_settings.sql`.
+Public, no login. Always computed live from current data (no stale cache;
+`Cache-Control: no-store`). No client names.
+
+- One day: `GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60&service_id=<uuid>&address=`
+- A window (inclusive, max 31 days): `GET /api/appointments/slots?from=YYYY-MM-DD&to=YYYY-MM-DD&minutes=60&service_id=<uuid>&address=`
+
+The range response is `{ from, to, duration_minutes, timezone, days: [ ...one-day payloads ] }`.
+Each day includes `slots: [{ starts_at, ends_at, travel_minutes_before, travel_minutes_after, travel_assumed }]`,
+plus `closed`, `buffer_minutes`, `default_travel_minutes`, and a day-level `travel_assumed` flag.
+
+Hours, days off, the gap between jobs, the start interval, and the default
+travel time come from `public.scheduling_settings`. Slot length is the service
+duration (or `minutes`) plus `prep_buffer_minutes` when `service_id` is given.
+Busy times include existing scheduled/completed appointments (including events
+synced from the connected Google Calendar into `appointments`) and P6
+availability blocks. Requested all-day inquiry holds do not block a clock time.
+
+Migrations: `0012_admin_calendar.sql`, `0014_scheduling_settings.sql`,
+`0016_availability_engine.sql`.
 
 ### Scheduling settings (Peter, P2 / Contract G). READY
 
@@ -399,7 +414,30 @@ and a 30-minute gap. Migrations: `0012_admin_calendar.sql`,
   existing Services & job times page (prep buffer + price + deactivate).
 - `scheduling_settings` is a single row (`id = 1`): per-weekday hours, days
   off (dates or inclusive ranges), `buffer_minutes` between jobs,
-  `slot_interval_minutes`, `max_travel_miles`, and timezone.
+  `default_travel_minutes`, `slot_interval_minutes`, `max_travel_miles`, and timezone.
 - Travel radius is stored even when the mileage home address is not set yet.
   The warning uses the existing mileage geocoder and a straight-line distance
   when both a home address and a radius are present.
+
+### Availability engine (Peter, P3 / Contract D). READY
+
+Open slots are the times that fit all of: service duration + prep buffer,
+business hours and days off, existing appointments (including the connected
+calendar's busy events already synced into `appointments`), blocked time,
+the default buffer between jobs, and travel time from the previous job and
+to the next job.
+
+**Travel / buffer rule:** the gap kept after a job (and before the next job)
+is `max(buffer_minutes, travel_minutes)`. The two are never added together.
+Example: a shoot at 2:00 PM lasting 2 hours ends at 4:00 PM; with 1 hour of
+travel the next slot is 5:00 PM; with 30 minutes of travel it is 4:30 PM.
+Travel is estimated with the existing mileage geocoder and OSRM (Google
+Routes only when `GOOGLE_MAPS_API_KEY` is set), cached in
+`mileage_route_cache` / `mileage_geocode_cache`. If an address is missing or
+cannot be geocoded, `default_travel_minutes` is used and the slot/result is
+flagged `travel_assumed: true` rather than failing.
+
+Saving a booking runs a server-side overlap check (Postgres trigger +
+advisory lock) so two customers cannot take the same slot. Conflicts return
+HTTP 409 with a clear message. The admin override from P6 still works as
+described above.

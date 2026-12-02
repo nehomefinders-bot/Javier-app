@@ -22,6 +22,7 @@ const schema = z.object({
   timezone: z.string().trim().min(1).max(80),
   buffer_minutes: int(0, 24 * 60),
   slot_interval_minutes: int(5, 240),
+  default_travel_minutes: int(0, 24 * 60),
   max_travel_miles: z.preprocess((v) => {
     const s = String(v ?? "").trim();
     if (!s) return null;
@@ -70,6 +71,7 @@ export async function saveScheduling(formData: FormData) {
     timezone: formData.get("timezone"),
     buffer_minutes: formData.get("buffer_minutes"),
     slot_interval_minutes: formData.get("slot_interval_minutes"),
+    default_travel_minutes: formData.get("default_travel_minutes"),
     max_travel_miles: formData.get("max_travel_miles"),
   });
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Check the scheduling fields");

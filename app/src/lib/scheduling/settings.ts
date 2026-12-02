@@ -31,6 +31,7 @@ export interface SchedulingSettings {
   buffer_minutes: number;
   slot_interval_minutes: number;
   max_travel_miles: number | null;
+  default_travel_minutes: number;
   updated_at: string | null;
 }
 
@@ -75,6 +76,7 @@ function normalize(row: {
   buffer_minutes?: number | null;
   slot_interval_minutes?: number | null;
   max_travel_miles?: number | string | null;
+  default_travel_minutes?: number | null;
   updated_at?: string | null;
 }): SchedulingSettings {
   const miles = row.max_travel_miles == null || row.max_travel_miles === "" ? null : Number(row.max_travel_miles);
@@ -86,6 +88,7 @@ function normalize(row: {
     buffer_minutes: Math.min(Math.max(row.buffer_minutes ?? 30, 0), 24 * 60),
     slot_interval_minutes: Math.min(Math.max(row.slot_interval_minutes ?? 30, 5), 240),
     max_travel_miles: miles != null && Number.isFinite(miles) && miles >= 0 ? miles : null,
+    default_travel_minutes: Math.min(Math.max(row.default_travel_minutes ?? 30, 0), 24 * 60),
     updated_at: row.updated_at ?? null,
   };
 }
@@ -137,6 +140,7 @@ export async function updateSchedulingSettings(
     buffer_minutes: patch.buffer_minutes ?? current.buffer_minutes,
     slot_interval_minutes: patch.slot_interval_minutes ?? current.slot_interval_minutes,
     max_travel_miles: patch.max_travel_miles === undefined ? current.max_travel_miles : patch.max_travel_miles,
+    default_travel_minutes: patch.default_travel_minutes ?? current.default_travel_minutes,
   });
   const db = createAdminClient();
   const hoursJson: Record<string, DayHours> = {};
@@ -151,6 +155,7 @@ export async function updateSchedulingSettings(
       buffer_minutes: next.buffer_minutes,
       slot_interval_minutes: next.slot_interval_minutes,
       max_travel_miles: next.max_travel_miles,
+      default_travel_minutes: next.default_travel_minutes,
     })
     .select("*")
     .single();

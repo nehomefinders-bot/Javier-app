@@ -147,7 +147,10 @@ export async function pushAppointment(id: string): Promise<Appointment> {
   const db = createAdminClient();
   const cfg = getCalendarConfig();
   const { data, error } = await db.from("appointments").select(APPOINTMENT_COLUMNS).eq("id", id).single();
-  if (error || !data) throw new AppointmentError("Appointment not found", 404);
+  if (error || !data) {
+    throwIfOverlap(error);
+    throw new AppointmentError("Appointment not found", 404);
+  }
   const a = data as unknown as Appointment & { google_calendar_id?: string };
 
   if (cfg.mode !== "google" || !cfg.serviceAccount || !cfg.calendarId) {
@@ -199,18 +202,42 @@ export interface AppointmentInput {
 }
 
 
-async function assertSlotOrOverride(input: { starts_at: string; ends_at: string; all_day?: boolean; slot_override?: boolean }, exceptId?: string) {
+async function assertSlotOrOverride(input: { starts_at: string; ends_at: string; all_day?: boolean; slot_override?: boolean; address?: string | null }, exceptId?: string) {
   if (input.all_day) return;
   const { explainSlot } = await import("./slots");
-  const check = await explainSlot({ startsAt: new Date(input.starts_at), endsAt: new Date(input.ends_at), exceptId });
+  const check = await explainSlot({
+    startsAt: new Date(input.starts_at),
+    endsAt: new Date(input.ends_at),
+    exceptId,
+    address: input.address,
+  });
   if (check.allowed) return;
   if (input.slot_override) return;
   const why = check.reasons
-    .map((r) => (r === "blocked" ? "it falls in blocked-off time" : r === "conflict" ? "it overlaps another appointment" : "it is outside business hours or on a day off"))
+    .map((r) =>
+      r === "blocked"
+        ? "it falls in blocked-off time"
+        : r === "conflict"
+          ? "it overlaps another appointment"
+          : r === "travel"
+            ? "there is not enough travel time from the previous job or before the next one"
+            : "it is outside business hours or on a day off",
+    )
     .join(", and ");
   const err = new AppointmentError(`That time is not a recommended slot because ${why}. Book it anyway as an override, or pick a recommended time.`, 409);
   (err as AppointmentError & { reasons: string[] }).reasons = check.reasons;
   throw err;
+}
+
+function throwIfOverlap(error: { code?: string; message?: string; hint?: string } | null | undefined): void {
+  if (!error) return;
+  const text = `${error.code ?? ""} ${error.message ?? ""} ${error.hint ?? ""}`;
+  if (text.includes("APPOINTMENT_OVERLAP") || error.code === "23P01") {
+    throw new AppointmentError(
+      "That time overlaps another appointment. Two bookings cannot take the same slot. Pick a different time, or an admin can explicitly override to double-book.",
+      409,
+    );
+  }
 }
 
 export async function createAppointment(input: AppointmentInput, source: "admin" | "intake" | "booking" = "admin") {
@@ -247,7 +274,10 @@ export async function createAppointment(input: AppointmentInput, source: "admin"
     })
     .select("id")
     .single();
-  if (error || !data) throw error ?? new Error("Could not save the appointment");
+  if (error || !data) {
+    throwIfOverlap(error);
+    throw error ?? new Error("Could not save the appointment");
+  }
   if (input.project_id) {
     await db.from("projects").update({ appointment_id: data.id }).eq("id", input.project_id).is("appointment_id", null);
   }
@@ -265,7 +295,7 @@ export async function updateAppointment(id: string, patch: Partial<AppointmentIn
     throw new AppointmentError("End time is before the start time");
   }
   if (clean.starts_at || clean.ends_at) {
-    const { data: current } = await db.from("appointments").select("starts_at, ends_at, all_day").eq("id", id).single();
+    const { data: current } = await db.from("appointments").select("starts_at, ends_at, all_day, address").eq("id", id).single();
     if (!current) throw new AppointmentError("Appointment not found", 404);
     await assertSlotOrOverride(
       {
@@ -273,6 +303,7 @@ export async function updateAppointment(id: string, patch: Partial<AppointmentIn
         ends_at: String(clean.ends_at ?? current.ends_at),
         all_day: ("all_day" in clean ? Boolean(clean.all_day) : current.all_day),
         slot_override: patch.slot_override,
+        address: ("address" in patch ? patch.address : undefined) ?? (current as { address?: string | null }).address,
       },
       id,
     );
@@ -282,7 +313,10 @@ export async function updateAppointment(id: string, patch: Partial<AppointmentIn
     }
   }
   const { error } = await db.from("appointments").update({ ...clean, sync_state: "pending" }).eq("id", id);
-  if (error) throw error;
+  if (error) {
+    throwIfOverlap(error);
+    throw error;
+  }
   return withTravelWarning(await pushAppointment(id));
 }
 
@@ -306,7 +340,10 @@ export async function setAppointmentStatus(id: string, action: "confirm" | "comp
     .eq("id", id)
     .select("project_id")
     .single();
-  if (error || !data) throw new AppointmentError("Appointment not found", 404);
+  if (error || !data) {
+    throwIfOverlap(error);
+    throw new AppointmentError("Appointment not found", 404);
+  }
   // Handoff 3: "mark complete" moves the project to Shot and into the upload queue
   if (action === "complete" && data.project_id) {
     await db.from("projects").update({ ready_for_upload: true }).eq("id", data.project_id);

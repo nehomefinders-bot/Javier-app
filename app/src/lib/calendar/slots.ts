@@ -11,20 +11,30 @@ import {
   hoursForDay,
   type SchedulingSettings,
 } from "@/lib/scheduling/settings";
+import { slotFitsTravel } from "./gap";
+import { estimateTravelMinutes, type TravelEstimate } from "./travel-time";
 
 /**
- * Recommended booking slots. A time is unavailable when it is outside
- * working hours, falls on a day off, overlaps an availability block, or
- * overlaps a scheduled (or completed, still on the day) appointment — including
- * the default buffer after each job. Requested all-day inquiry holds do not
- * block a clock time. Cancelled appointments do not block.
+ * Recommended booking slots (P3 availability engine).
  *
- * Hours, days off, the gap between jobs, and the start interval come from
- * Settings > Scheduling (public.scheduling_settings). Slot length is the
- * service duration (or the minutes query) plus that service's prep buffer.
+ * A time is unavailable when it is outside working hours, falls on a day off,
+ * overlaps an availability block, overlaps a scheduled or completed appointment
+ * (including events synced from the connected Google Calendar into
+ * `appointments`), or does not leave enough travel + buffer time before/after
+ * neighboring jobs. Requested all-day inquiry holds do not block a clock time.
+ * Cancelled appointments do not block.
+ *
+ * Gap between jobs = max(default buffer, travel time). Travel is estimated
+ * both ways (previous job → new address, and new address → next job). Missing
+ * or unresolvable addresses use scheduling_settings.default_travel_minutes and
+ * are flagged as assumed. Hours, days off, buffers and travel defaults come
+ * from Settings > Scheduling. Slot length is the service duration (or the
+ * minutes query) plus that service's prep buffer.
+ *
+ * Slots are always computed from live data for the request (no result cache).
  */
 
-export type SlotReason = "outside_hours" | "blocked" | "conflict";
+export type SlotReason = "outside_hours" | "blocked" | "conflict" | "travel";
 
 export interface TimeSpan {
   start: Date;
@@ -32,6 +42,14 @@ export interface TimeSpan {
   allDay?: boolean;
   source: "hours" | "block" | "appointment";
   label?: string;
+}
+
+export interface BusyJob {
+  id: string;
+  start: Date;
+  end: Date;
+  address: string | null;
+  allDay: boolean;
 }
 
 /** @deprecated Hours now live in scheduling settings. Kept as a fallback only. */
@@ -84,37 +102,119 @@ export function spanReasons(
   return [...reasons];
 }
 
-export async function busySpans(from: Date, to: Date, tz: string, exceptId?: string, bufferMinutes = 0): Promise<TimeSpan[]> {
+/** Timed scheduled/completed neighbors around a candidate slot (not all-day). */
+export function neighboringJobs(jobs: BusyJob[], slotStart: Date, slotEnd: Date, exceptId?: string) {
+  void slotEnd;
+  const timed = jobs
+    .filter((j) => !j.allDay && j.id !== exceptId)
+    .sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime());
+  const previous = [...timed].reverse().find((j) => j.start.getTime() < slotStart.getTime()) ?? null;
+  const next = timed.find((j) => j.start.getTime() >= slotStart.getTime()) ?? null;
+  return { previous, next };
+}
+
+export async function busySpans(
+  from: Date,
+  to: Date,
+  tz: string,
+  exceptId?: string,
+): Promise<{ spans: TimeSpan[]; jobs: BusyJob[] }> {
   const db = createAdminClient();
   const blocks = await listBlocks({ from, to });
   const { data: appts } = await db
     .from("appointments")
-    .select("id, title, starts_at, ends_at, all_day, status")
+    .select("id, title, starts_at, ends_at, all_day, status, address, source")
     .gte("ends_at", from.toISOString())
     .lte("starts_at", to.toISOString())
     .in("status", ["scheduled", "completed"])
-    .limit(1000);
-  const out: TimeSpan[] = blocks.map((b) => ({
+    .limit(2000);
+  const spans: TimeSpan[] = blocks.map((b) => ({
     start: new Date(b.starts_at),
     end: new Date(b.ends_at),
     allDay: b.all_day,
     source: "block",
     label: b.title,
   }));
-  const bufferMs = Math.max(0, bufferMinutes) * 60_000;
+  const jobs: BusyJob[] = [];
   for (const a of appts ?? []) {
     if (exceptId && a.id === exceptId) continue;
+    const start = new Date(a.starts_at);
     const end = new Date(a.ends_at);
-    out.push({
-      start: new Date(a.starts_at),
-      end: bufferMs && !a.all_day ? new Date(end.getTime() + bufferMs) : end,
+    spans.push({
+      start,
+      end,
       allDay: a.all_day,
       source: "appointment",
       label: a.title,
     });
+    jobs.push({
+      id: a.id,
+      start,
+      end,
+      address: a.address ?? null,
+      allDay: Boolean(a.all_day),
+    });
   }
   void tz;
-  return out;
+  return { spans, jobs };
+}
+
+async function travelFor(
+  from: string | null | undefined,
+  to: string | null | undefined,
+  defaultMinutes: number,
+  cache: Map<string, TravelEstimate>,
+): Promise<TravelEstimate> {
+  const k = `${from ?? ""}|${to ?? ""}`;
+  const hit = cache.get(k);
+  if (hit) return hit;
+  const value = await estimateTravelMinutes(from, to, defaultMinutes);
+  cache.set(k, value);
+  return value;
+}
+
+export interface SlotTravelInfo {
+  travel_minutes_before: number;
+  travel_minutes_after: number;
+  travel_assumed: boolean;
+}
+
+export async function travelCheck(opts: {
+  slotStart: Date;
+  slotEnd: Date;
+  jobs: BusyJob[];
+  address?: string | null;
+  bufferMinutes: number;
+  defaultTravelMinutes: number;
+  exceptId?: string;
+  cache?: Map<string, TravelEstimate>;
+}): Promise<{ ok: boolean; assumed: boolean; info: SlotTravelInfo }> {
+  const cache = opts.cache ?? new Map();
+  const { previous, next } = neighboringJobs(opts.jobs, opts.slotStart, opts.slotEnd, opts.exceptId);
+  const before = previous
+    ? await travelFor(previous.address, opts.address, opts.defaultTravelMinutes, cache)
+    : { minutes: 0, assumed: false };
+  const after = next
+    ? await travelFor(opts.address, next.address, opts.defaultTravelMinutes, cache)
+    : { minutes: 0, assumed: false };
+  const ok = slotFitsTravel({
+    slotStart: opts.slotStart,
+    slotEnd: opts.slotEnd,
+    previousEnd: previous?.end ?? null,
+    nextStart: next?.start ?? null,
+    travelFromPrevious: before.minutes,
+    travelToNext: after.minutes,
+    bufferMinutes: opts.bufferMinutes,
+  });
+  return {
+    ok,
+    assumed: Boolean((previous && before.assumed) || (next && after.assumed)),
+    info: {
+      travel_minutes_before: before.minutes,
+      travel_minutes_after: after.minutes,
+      travel_assumed: Boolean((previous && before.assumed) || (next && after.assumed)),
+    },
+  };
 }
 
 export async function explainSlot(opts: {
@@ -122,27 +222,37 @@ export async function explainSlot(opts: {
   endsAt: Date;
   tz?: string;
   exceptId?: string;
-}): Promise<{ allowed: boolean; reasons: SlotReason[] }> {
+  address?: string | null;
+}): Promise<{ allowed: boolean; reasons: SlotReason[]; travel_assumed: boolean; travel?: SlotTravelInfo }> {
   const settings = await getSchedulingSettings();
   const tz = opts.tz ?? settings.timezone ?? getCalendarConfig().timezone;
   const ymd = localDate(opts.startsAt, tz);
-  const busy = await busySpans(opts.startsAt, opts.endsAt, tz, opts.exceptId, settings.buffer_minutes);
-  const reasons = spanReasons(opts.startsAt, opts.endsAt, ymd, tz, busy, settings);
-  return { allowed: reasons.length === 0, reasons };
+  const padFrom = new Date(opts.startsAt.getTime() - 24 * 3600_000);
+  const padTo = new Date(opts.endsAt.getTime() + 24 * 3600_000);
+  const { spans, jobs } = await busySpans(padFrom, padTo, tz, opts.exceptId);
+  const reasons = spanReasons(opts.startsAt, opts.endsAt, ymd, tz, spans, settings);
+  const travel = await travelCheck({
+    slotStart: opts.startsAt,
+    slotEnd: opts.endsAt,
+    jobs,
+    address: opts.address,
+    bufferMinutes: settings.buffer_minutes,
+    defaultTravelMinutes: settings.default_travel_minutes,
+    exceptId: opts.exceptId,
+  });
+  if (!travel.ok && !reasons.includes("conflict") && !reasons.includes("blocked")) reasons.push("travel");
+  return { allowed: reasons.length === 0, reasons, travel_assumed: travel.assumed, travel: travel.info };
 }
 
 export interface RecommendedSlot {
   starts_at: string;
   ends_at: string;
+  travel_minutes_before?: number;
+  travel_minutes_after?: number;
+  travel_assumed?: boolean;
 }
 
-/** Public recommended slots for one local day. No client names. */
-export async function recommendedSlots(opts: {
-  date: string; // YYYY-MM-DD
-  durationMin?: number;
-  serviceId?: string;
-  tz?: string;
-}): Promise<{
+export interface DayAvailability {
   date: string;
   duration_minutes: number;
   timezone: string;
@@ -151,11 +261,11 @@ export async function recommendedSlots(opts: {
   service_id: string | null;
   prep_buffer_minutes: number;
   buffer_minutes: number;
-}> {
-  const settings = await getSchedulingSettings();
-  const tz = opts.tz ?? settings.timezone ?? getCalendarConfig().timezone;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) throw Object.assign(new Error("Date must be YYYY-MM-DD"), { status: 422 });
+  default_travel_minutes: number;
+  travel_assumed: boolean;
+}
 
+async function durationFor(opts: { durationMin?: number; serviceId?: string }) {
   let prep = 0;
   let jobMin = opts.durationMin;
   if (opts.serviceId) {
@@ -164,39 +274,121 @@ export async function recommendedSlots(opts: {
     prep = service.prep_buffer_minutes;
     if (jobMin == null) jobMin = service.duration_minutes || DEFAULT_DURATION_MIN;
   }
-  const duration = slotLengthMinutes({ durationMinutes: jobMin ?? DEFAULT_DURATION_MIN, prepBufferMinutes: prep });
+  return { duration: slotLengthMinutes({ durationMinutes: jobMin ?? DEFAULT_DURATION_MIN, prepBufferMinutes: prep }), prep };
+}
+
+/** Public recommended slots for one local day. No client names. Always live (no stale cache). */
+export async function recommendedSlots(opts: {
+  date: string; // YYYY-MM-DD
+  durationMin?: number;
+  serviceId?: string;
+  address?: string | null;
+  tz?: string;
+}): Promise<DayAvailability> {
+  const settings = await getSchedulingSettings();
+  const tz = opts.tz ?? settings.timezone ?? getCalendarConfig().timezone;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) throw Object.assign(new Error("Date must be YYYY-MM-DD"), { status: 422 });
+  const { duration, prep } = await durationFor(opts);
   const window = workingWindowFor(opts.date, tz, settings);
-  if (!window) {
-    return {
-      date: opts.date,
-      duration_minutes: duration,
-      timezone: tz,
-      slots: [],
-      closed: true,
-      service_id: opts.serviceId ?? null,
-      prep_buffer_minutes: prep,
-      buffer_minutes: settings.buffer_minutes,
-    };
-  }
-  const busy = await busySpans(window.start, window.end, tz, undefined, settings.buffer_minutes);
-  const interval = settings.slot_interval_minutes || SLOT_INTERVAL_MIN;
-  const slots: RecommendedSlot[] = [];
-  for (let t = window.start.getTime(); t + duration * 60000 <= window.end.getTime(); t += interval * 60000) {
-    const start = new Date(t);
-    const end = new Date(t + duration * 60000);
-    if (spanReasons(start, end, opts.date, tz, busy, settings).length === 0) {
-      slots.push({ starts_at: start.toISOString(), ends_at: end.toISOString() });
-    }
-  }
-  return {
+  const base = {
     date: opts.date,
     duration_minutes: duration,
     timezone: tz,
-    slots,
-    closed: false,
     service_id: opts.serviceId ?? null,
     prep_buffer_minutes: prep,
     buffer_minutes: settings.buffer_minutes,
+    default_travel_minutes: settings.default_travel_minutes,
+  };
+  if (!window) return { ...base, slots: [], closed: true, travel_assumed: false };
+
+  const padFrom = new Date(window.start.getTime() - 24 * 3600_000);
+  const padTo = new Date(window.end.getTime() + 24 * 3600_000);
+  const { spans, jobs } = await busySpans(padFrom, padTo, tz);
+  const cache = new Map<string, TravelEstimate>();
+  const interval = settings.slot_interval_minutes || SLOT_INTERVAL_MIN;
+  const slots: RecommendedSlot[] = [];
+  let anyAssumed = false;
+  for (let t = window.start.getTime(); t + duration * 60000 <= window.end.getTime(); t += interval * 60000) {
+    const start = new Date(t);
+    const end = new Date(t + duration * 60000);
+    if (spanReasons(start, end, opts.date, tz, spans, settings).length !== 0) continue;
+    const travel = await travelCheck({
+      slotStart: start,
+      slotEnd: end,
+      jobs,
+      address: opts.address,
+      bufferMinutes: settings.buffer_minutes,
+      defaultTravelMinutes: settings.default_travel_minutes,
+      cache,
+    });
+    if (!travel.ok) continue;
+    if (travel.assumed) anyAssumed = true;
+    slots.push({
+      starts_at: start.toISOString(),
+      ends_at: end.toISOString(),
+      travel_minutes_before: travel.info.travel_minutes_before,
+      travel_minutes_after: travel.info.travel_minutes_after,
+      travel_assumed: travel.info.travel_assumed,
+    });
+  }
+  return { ...base, slots, closed: false, travel_assumed: anyAssumed };
+}
+
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_RANGE_DAYS = 31;
+
+function eachYmd(from: string, to: string): string[] {
+  if (!YMD.test(from) || !YMD.test(to)) throw Object.assign(new Error("from and to must be YYYY-MM-DD"), { status: 422 });
+  if (to < from) throw Object.assign(new Error("to must be on or after from"), { status: 422 });
+  const days: string[] = [];
+  let cur = from;
+  while (cur <= to) {
+    days.push(cur);
+    const [y, m, d] = cur.split("-").map(Number);
+    const next = new Date(Date.UTC(y, m - 1, d + 1));
+    cur = next.toISOString().slice(0, 10);
+    if (days.length > MAX_RANGE_DAYS) {
+      throw Object.assign(new Error(`Please request at most ${MAX_RANGE_DAYS} days at a time`), { status: 422 });
+    }
+  }
+  return days;
+}
+
+/** Several local days, inclusive. Same rules as recommendedSlots. Always live. */
+export async function recommendedSlotsRange(opts: {
+  from: string;
+  to: string;
+  durationMin?: number;
+  serviceId?: string;
+  address?: string | null;
+  tz?: string;
+}): Promise<{
+  from: string;
+  to: string;
+  duration_minutes: number;
+  timezone: string;
+  service_id: string | null;
+  prep_buffer_minutes: number;
+  buffer_minutes: number;
+  default_travel_minutes: number;
+  days: DayAvailability[];
+}> {
+  const dates = eachYmd(opts.from, opts.to);
+  const days: DayAvailability[] = [];
+  for (const date of dates) {
+    days.push(await recommendedSlots({ ...opts, date }));
+  }
+  const first = days[0];
+  return {
+    from: opts.from,
+    to: opts.to,
+    duration_minutes: first?.duration_minutes ?? 0,
+    timezone: first?.timezone ?? getCalendarConfig().timezone,
+    service_id: opts.serviceId ?? null,
+    prep_buffer_minutes: first?.prep_buffer_minutes ?? 0,
+    buffer_minutes: first?.buffer_minutes ?? 30,
+    default_travel_minutes: first?.default_travel_minutes ?? 30,
+    days,
   };
 }
 

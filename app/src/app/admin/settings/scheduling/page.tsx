@@ -25,7 +25,7 @@ export default async function SchedulingPage({
         <div>
           <h1>Scheduling</h1>
           <p>
-            Business hours, days off, the gap between jobs, and the travel radius.
+            Business hours, days off, the gap between jobs, default travel time, and the travel radius.
             Recommended booking slots and the admin override check use these values
             instead of a hardcoded Monday–Saturday 9–5.
           </p>
@@ -50,10 +50,20 @@ export default async function SchedulingPage({
               <input name="buffer_minutes" type="number" min={0} max={1440} step={5} defaultValue={settings.buffer_minutes} required />
             </label>
             <label>
+              Default travel time (minutes)
+              <input name="default_travel_minutes" type="number" min={0} max={1440} step={5} defaultValue={settings.default_travel_minutes} required />
+            </label>
+            <label>
               Slot start interval (minutes)
               <input name="slot_interval_minutes" type="number" min={5} max={240} step={5} defaultValue={settings.slot_interval_minutes} required />
             </label>
           </div>
+          <p className="sch-help">
+            The gap kept between two jobs is the greater of the default buffer and the driving time
+            (or the default travel time when an address is missing or cannot be geocoded). The two
+            numbers are not added together. Example: a 2:00–4:00 shoot with 1 hour of travel frees
+            the next slot at 5:00; with 30 minutes of travel it is 4:30.
+          </p>
           <div className="sch-hours">
             {WEEKDAYS.map((label, d) => {
               const hours = settings.hours[d];

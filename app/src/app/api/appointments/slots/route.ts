@@ -1,28 +1,39 @@
-import { recommendedSlots } from "@/lib/calendar/slots";
+import { recommendedSlots, recommendedSlotsRange } from "@/lib/calendar/slots";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate", Pragma: "no-cache" };
 
 /**
- * GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60&service_id=<uuid>
+ * GET /api/appointments/slots?date=YYYY-MM-DD&minutes=60&service_id=<uuid>&address=
+ * GET /api/appointments/slots?from=YYYY-MM-DD&to=YYYY-MM-DD&minutes=60&service_id=<uuid>&address=
  *
- * Recommended booking slots for the public inquiry/booking form.
+ * Recommended booking slots for the public inquiry/booking form (and Aileen).
  * No login. Returns only free start/end times — no client names.
- * Hours, days off, the gap between jobs, and the start interval come from
- * Settings > Scheduling. When service_id is given, slot length is that
- * service's duration (or minutes, if also provided) plus its prep buffer.
- * The admin can still book hidden times as an override.
+ * Always computed from current appointments, blocks, hours, days off, and
+ * travel estimates (no stale cache). When `from` and `to` are given, returns
+ * `{ days: [...] }` for that inclusive window (max 31 days). `address` is the
+ * new job's location, used to estimate travel to/from neighboring jobs.
  */
 export async function GET(request: Request) {
   const u = new URL(request.url);
   const date = u.searchParams.get("date") ?? "";
+  const from = u.searchParams.get("from") ?? "";
+  const to = u.searchParams.get("to") ?? "";
   const minutes = u.searchParams.get("minutes") ? Number(u.searchParams.get("minutes")) : undefined;
   const serviceId = u.searchParams.get("service_id") || undefined;
+  const address = u.searchParams.get("address")?.trim() || undefined;
   try {
-    return Response.json(await recommendedSlots({ date, durationMin: minutes, serviceId }));
+    const body =
+      from && to
+        ? await recommendedSlotsRange({ from, to, durationMin: minutes, serviceId, address })
+        : await recommendedSlots({ date: date || from, durationMin: minutes, serviceId, address });
+    return Response.json(body, { headers: NO_STORE });
   } catch (e) {
     const status = typeof (e as { status?: number }).status === "number" ? (e as { status: number }).status : 500;
     const message = status < 500 && e instanceof Error ? e.message : "Could not load recommended times";
     if (status >= 500) console.error(e);
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: message }, { status, headers: NO_STORE });
   }
 }

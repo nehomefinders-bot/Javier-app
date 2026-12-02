@@ -9,7 +9,8 @@
     "prebuild": "node scripts/copy-demo.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/calendar/gap.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
