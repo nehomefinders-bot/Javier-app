@@ -12,6 +12,7 @@ import {
   type SchedulingSettings,
 } from "@/lib/scheduling/settings";
 import { slotFitsTravel } from "./gap";
+import { getSettings as getMileageSettings } from "@/lib/mileage/data";
 import { estimateTravelMinutes, type TravelEstimate } from "./travel-time";
 
 /**
@@ -177,6 +178,8 @@ export interface SlotTravelInfo {
   travel_minutes_before: number;
   travel_minutes_after: number;
   travel_assumed: boolean;
+  travel_source_before?: TravelEstimate["source"];
+  travel_source_after?: TravelEstimate["source"];
 }
 
 export async function travelCheck(opts: {
@@ -184,6 +187,7 @@ export async function travelCheck(opts: {
   slotEnd: Date;
   jobs: BusyJob[];
   address?: string | null;
+  homeAddress?: string | null;
   bufferMinutes: number;
   defaultTravelMinutes: number;
   exceptId?: string;
@@ -191,12 +195,13 @@ export async function travelCheck(opts: {
 }): Promise<{ ok: boolean; assumed: boolean; info: SlotTravelInfo }> {
   const cache = opts.cache ?? new Map();
   const { previous, next } = neighboringJobs(opts.jobs, opts.slotStart, opts.slotEnd, opts.exceptId);
-  const before = previous
-    ? await travelFor(previous.address, opts.address, opts.defaultTravelMinutes, cache)
-    : { minutes: 0, assumed: false };
+  const fromPrevious = previous?.address ?? (!previous ? opts.homeAddress : null);
+  const before = previous || opts.homeAddress
+    ? await travelFor(fromPrevious, opts.address, opts.defaultTravelMinutes, cache)
+    : { minutes: 0, assumed: false, source: "osrm" as const };
   const after = next
     ? await travelFor(opts.address, next.address, opts.defaultTravelMinutes, cache)
-    : { minutes: 0, assumed: false };
+    : { minutes: 0, assumed: false, source: "osrm" as const };
   const ok = slotFitsTravel({
     slotStart: opts.slotStart,
     slotEnd: opts.slotEnd,
@@ -208,11 +213,13 @@ export async function travelCheck(opts: {
   });
   return {
     ok,
-    assumed: Boolean((previous && before.assumed) || (next && after.assumed)),
+    assumed: Boolean(((previous || opts.homeAddress) && before.assumed) || (next && after.assumed)),
     info: {
       travel_minutes_before: before.minutes,
       travel_minutes_after: after.minutes,
-      travel_assumed: Boolean((previous && before.assumed) || (next && after.assumed)),
+      travel_assumed: Boolean(((previous || opts.homeAddress) && before.assumed) || (next && after.assumed)),
+      travel_source_before: before.source,
+      travel_source_after: after.source,
     },
   };
 }
@@ -224,7 +231,7 @@ export async function explainSlot(opts: {
   exceptId?: string;
   address?: string | null;
 }): Promise<{ allowed: boolean; reasons: SlotReason[]; travel_assumed: boolean; travel?: SlotTravelInfo }> {
-  const settings = await getSchedulingSettings();
+  const [settings, mileage] = await Promise.all([getSchedulingSettings(), getMileageSettings()]);
   const tz = opts.tz ?? settings.timezone ?? getCalendarConfig().timezone;
   const ymd = localDate(opts.startsAt, tz);
   const padFrom = new Date(opts.startsAt.getTime() - 24 * 3600_000);
@@ -236,6 +243,7 @@ export async function explainSlot(opts: {
     slotEnd: opts.endsAt,
     jobs,
     address: opts.address,
+    homeAddress: mileage.home_address,
     bufferMinutes: settings.buffer_minutes,
     defaultTravelMinutes: settings.default_travel_minutes,
     exceptId: opts.exceptId,
@@ -250,6 +258,8 @@ export interface RecommendedSlot {
   travel_minutes_before?: number;
   travel_minutes_after?: number;
   travel_assumed?: boolean;
+  travel_source_before?: TravelEstimate["source"];
+  travel_source_after?: TravelEstimate["source"];
 }
 
 export interface DayAvailability {
@@ -285,7 +295,7 @@ export async function recommendedSlots(opts: {
   address?: string | null;
   tz?: string;
 }): Promise<DayAvailability> {
-  const settings = await getSchedulingSettings();
+  const [settings, mileage] = await Promise.all([getSchedulingSettings(), getMileageSettings()]);
   const tz = opts.tz ?? settings.timezone ?? getCalendarConfig().timezone;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) throw Object.assign(new Error("Date must be YYYY-MM-DD"), { status: 422 });
   const { duration, prep } = await durationFor(opts);
@@ -317,6 +327,7 @@ export async function recommendedSlots(opts: {
       slotEnd: end,
       jobs,
       address: opts.address,
+      homeAddress: mileage.home_address,
       bufferMinutes: settings.buffer_minutes,
       defaultTravelMinutes: settings.default_travel_minutes,
       cache,
@@ -329,6 +340,8 @@ export async function recommendedSlots(opts: {
       travel_minutes_before: travel.info.travel_minutes_before,
       travel_minutes_after: travel.info.travel_minutes_after,
       travel_assumed: travel.info.travel_assumed,
+      travel_source_before: travel.info.travel_source_before,
+      travel_source_after: travel.info.travel_source_after,
     });
   }
   return { ...base, slots, closed: false, travel_assumed: anyAssumed };

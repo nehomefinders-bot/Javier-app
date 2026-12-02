@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/calendar/gap.test.ts"
+    "test": "tsx --test src/lib/calendar/gap.test.ts src/lib/travel/estimate.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -30,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "engines": {

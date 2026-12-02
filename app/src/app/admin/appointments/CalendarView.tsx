@@ -143,7 +143,7 @@ export function CalendarView({
         type="button"
         key={a.id + d}
         className={`ap-pill ${a.status}${a.ready_for_upload ? " ready" : ""}`}
-        title={`${STATUS_LABEL[a.status]} · ${a.title}${a.address ? ` · ${a.address}` : ""}${a.ready_for_upload ? " · Ready for upload" : ""}${a.source === "google" ? " · from Google Calendar" : ""}`}
+        title={`${STATUS_LABEL[a.status]} · ${a.title}${a.address ? ` · ${a.address} · travel time is an estimate` : ""}${a.ready_for_upload ? " · Ready for upload" : ""}${a.source === "google" ? " · from Google Calendar" : ""}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(a);

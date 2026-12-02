@@ -1,6 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseGoogleDuration } from "@/lib/travel/types";
+import { normalizeAddress } from "./normalize";
 
+export { normalizeAddress };
 /**
  * Driving distance between two addresses.
  *  - GOOGLE_MAPS_API_KEY set  -> Google Routes API (computeRoutes), per the Technical Scope.
@@ -13,11 +16,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const UA = "JavierRosaPhotography-Mileage/1.0 (+https://javier-dashboard-preview.vercel.app)";
 const METERS_PER_MILE = 1609.344;
 
-export const mapsProvider = (): "google" | "openstreetmap" =>
-  process.env.GOOGLE_MAPS_API_KEY ? "google" : "openstreetmap";
+/** True when a Maps key is present. Never log or return the key value. */
+export const mapsKeyConfigured = (): boolean => Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim());
 
-export const normalizeAddress = (a: string) =>
-  a.toLowerCase().replace(/[.,#]/g, " ").replace(/\s+/g, " ").trim();
+export const mapsProvider = (): "google" | "openstreetmap" =>
+  mapsKeyConfigured() ? "google" : "openstreetmap";
 
 export interface Leg {
   miles: number;
@@ -133,34 +136,39 @@ export async function reverseGeocode(lat: number, lon: number): Promise<string |
   return short || j.display_name || null;
 }
 
-async function googleLeg(from: string, to: string): Promise<Leg> {
+/** Traffic-unaware Compute Routes (cheapest SKU). Field mask is duration + distance only. */
+export async function googleRoutesLeg(from: string, to: string): Promise<Leg> {
+  const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  if (!key) throw new Error("Google Maps key is not configured");
   const j = (await fetchJson(
     "https://routes.googleapis.com/directions/v2:computeRoutes",
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Goog-Api-Key": process.env.GOOGLE_MAPS_API_KEY!,
-        "X-Goog-FieldMask": "routes.distanceMeters,routes.duration",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": "routes.duration,routes.distanceMeters",
       },
       body: JSON.stringify({
         origin: { address: from },
         destination: { address: to },
         travelMode: "DRIVE",
+        routingPreference: "TRAFFIC_UNAWARE",
         units: "IMPERIAL",
       }),
     },
+    8000,
   )) as { routes?: { distanceMeters?: number; duration?: string }[] };
   const r = j.routes?.[0];
   if (!r || r.distanceMeters == null) throw new Error("Google found no driving route");
   return {
     miles: r.distanceMeters / METERS_PER_MILE,
-    seconds: r.duration ? parseFloat(r.duration) : null,
+    seconds: parseGoogleDuration(r.duration),
     provider: "google",
   };
 }
 
-async function osrmLeg(from: GeoPoint, to: GeoPoint): Promise<Leg> {
+export async function osrmLeg(from: GeoPoint, to: GeoPoint): Promise<Leg> {
   const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=false`;
   const j = (await fetchJson(url)) as { code: string; routes?: { distance: number; duration: number }[] };
   const r = j.routes?.[0];
@@ -168,41 +176,20 @@ async function osrmLeg(from: GeoPoint, to: GeoPoint): Promise<Leg> {
   return { miles: r.distance / METERS_PER_MILE, seconds: r.duration, provider: "osrm" };
 }
 
-/** Driving miles from one address to another, cached. */
+export async function osrmAddressLeg(from: string, to: string): Promise<Leg> {
+  return osrmLeg(await geocode(from), await geocode(to));
+}
+
+/** Driving miles from one address to another. Uses the P4 travel service (cache, cap, fallback). */
 export async function drivingLeg(from: string, to: string): Promise<Leg> {
-  const ok = normalizeAddress(from);
-  const dk = normalizeAddress(to);
-  if (ok === dk) return { miles: 0, seconds: 0, provider: "same-address" };
-
-  const db = createAdminClient();
-  const { data: hit } = await db
-    .from("mileage_route_cache")
-    .select("meters, seconds, provider")
-    .eq("origin_key", ok)
-    .eq("dest_key", dk)
-    .maybeSingle();
-  if (hit) {
-    return { miles: Number(hit.meters) / METERS_PER_MILE, seconds: hit.seconds, provider: hit.provider };
-  }
-
-  let leg: Leg;
-  if (process.env.GOOGLE_MAPS_API_KEY) {
-    try {
-      leg = await googleLeg(from, to);
-    } catch {
-      leg = await osrmLeg(await geocode(from), await geocode(to));
-    }
-  } else {
-    leg = await osrmLeg(await geocode(from), await geocode(to));
-  }
-  await db.from("mileage_route_cache").upsert({
-    origin_key: ok,
-    dest_key: dk,
-    meters: leg.miles * METERS_PER_MILE,
-    seconds: leg.seconds,
-    provider: leg.provider,
-  });
-  return leg;
+  const { routeBetween } = await import("@/lib/travel/adapter");
+  const r = await routeBetween(from, to, { allowDefault: false });
+  if (r.source === "default") throw new Error("No driving route found");
+  return {
+    miles: (r.meters ?? 0) / METERS_PER_MILE,
+    seconds: r.seconds,
+    provider: r.source === "same_address" ? "same-address" : r.source,
+  };
 }
 
 /** Great-circle distance, used by the live GPS tracker. */

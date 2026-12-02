@@ -225,8 +225,9 @@ SQL: `select * from mileage_monthly` (view, admin RLS).
   (`{ appointment_id, address, starts_at, ends_at?, title? }`, `x-internal-secret`).
   P6 "mark complete" should call that endpoint (or `syncMileage()` from `@/lib/mileage/sync`).
 - Runs: daily Vercel cron (`app/vercel.json`, needs `CRON_SECRET`), on opening the page, and "Sync now".
-- Distances: Google Routes API when `GOOGLE_MAPS_API_KEY` is set; otherwise free US Census
-  geocoding + OpenStreetMap (OSRM) routing. Cached per address pair.
+- Distances and travel times: see **Travel time integration (P4)** below. Same
+  cache, cap, and fallback chain as the availability engine. The UI labels
+  times as estimates (Google / OSRM / default).
 
 ## Shared rules
 
@@ -414,7 +415,8 @@ Migrations: `0012_admin_calendar.sql`, `0014_scheduling_settings.sql`,
   existing Services & job times page (prep buffer + price + deactivate).
 - `scheduling_settings` is a single row (`id = 1`): per-weekday hours, days
   off (dates or inclusive ranges), `buffer_minutes` between jobs,
-  `default_travel_minutes`, `slot_interval_minutes`, `max_travel_miles`, and timezone.
+  `default_travel_minutes`, `use_google_maps`, `google_routes_daily_cap`,
+  `slot_interval_minutes`, `max_travel_miles`, and timezone.
 - Travel radius is stored even when the mileage home address is not set yet.
   The warning uses the existing mileage geocoder and a straight-line distance
   when both a home address and a radius are present.
@@ -431,13 +433,66 @@ to the next job.
 is `max(buffer_minutes, travel_minutes)`. The two are never added together.
 Example: a shoot at 2:00 PM lasting 2 hours ends at 4:00 PM; with 1 hour of
 travel the next slot is 5:00 PM; with 30 minutes of travel it is 4:30 PM.
-Travel is estimated with the existing mileage geocoder and OSRM (Google
-Routes only when `GOOGLE_MAPS_API_KEY` is set), cached in
-`mileage_route_cache` / `mileage_geocode_cache`. If an address is missing or
-cannot be geocoded, `default_travel_minutes` is used and the slot/result is
-flagged `travel_assumed: true` rather than failing.
+Travel uses the P4 travel service (below). If there is no previous job, drive
+time from the mileage home address is used as the “before” leg when a home
+address is set. If an address is missing or cannot be routed,
+`default_travel_minutes` is used and the result is flagged `travel_assumed`.
+Each slot also includes `travel_source_before` / `travel_source_after`
+(`google` | `osrm` | `default`).
 
 Saving a booking runs a server-side overlap check (Postgres trigger +
 advisory lock) so two customers cannot take the same slot. Conflicts return
 HTTP 409 with a clear message. The admin override from P6 still works as
 described above.
+
+### Travel time integration (Peter, P4 / Contract D). READY
+
+Drive time is estimated between job addresses and from the mileage home
+address (`mileage_settings.home_address`).
+
+**Fallback order:** (1) a fresh cache row for the normalized address pair,
+(2) Google Routes API if a key is set, “Use Google Maps for travel time” is
+on, and the daily cap is not reached, (3) OSRM via the existing Census /
+OpenStreetMap geocoder, (4) `default_travel_minutes`, flagged `assumed`.
+The source (`google` | `osrm` | `default`) is recorded on the result and
+shown in the UI as an estimate, e.g. `~25 min est.` with the tooltip
+“Estimated drive time; source: Google/OSRM/default”. Default-only estimates
+are labeled `~30 min est. (default)`.
+
+**Google call (when the key is present):**
+`POST https://routes.googleapis.com/directions/v2:computeRoutes` with
+`routingPreference: TRAFFIC_UNAWARE` (cheapest Compute Routes SKU; no live
+traffic), field mask `routes.duration,routes.distanceMeters` only, 8-second
+timeout, and a concurrency limit of 2. Do not use `TRAFFIC_AWARE`.
+
+**Cache and cost guards:** reuse and extend `mileage_route_cache` (plus
+`mileage_geocode_cache`). `fetched_at` is the freshness timestamp. A pair
+is not sent to Google again within **30 days**. Daily Google calls are
+counted in `mileage_google_routes_usage` (America/New_York date) and capped
+by `scheduling_settings.google_routes_daily_cap` (default 200) via
+`claim_google_routes_call`. The toggle is `use_google_maps` (default on,
+effective only if a key exists). Settings > Scheduling shows whether a key
+is **configured** or **not configured** — never the key value — and today’s
+call count.
+
+`POST /api/travel/estimate` `{ from?, to, from_home? }` (admin or
+`x-internal-secret`) returns minutes, source, assumed, cached, and the
+display label. Mileage `POST /api/mileage/distance` uses the same service.
+The availability engine and `drivingLeg()` share this path.
+
+Migration: `0018_travel_time.sql`.
+
+**How Jackie turns Google on** (the key can incur cost; do not add a key
+in code):
+
+1. In Google Cloud, create or pick a project and enable the **Routes API**
+   (not the legacy Directions API).
+2. Create an API key and **restrict it to the Routes API only**.
+3. Set a Cloud billing budget and a quota cap so a bug cannot run up charges.
+4. In Vercel (project `javier-dashboard-preview`), add
+   `GOOGLE_MAPS_API_KEY` for Preview and Production. The app starts using
+   Google automatically; no code change is needed.
+5. Leave **Use Google Maps for travel time** on in Settings > Scheduling,
+   and review the daily cap (default 200).
+
+Local development: same variable in `.env.local` (see `.env.example`).

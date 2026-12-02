@@ -6,6 +6,7 @@ import type { Appointment, AvailabilityBlock, CalendarSyncSummary } from "@/lib/
 import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
 import { CalendarView } from "./CalendarView";
+import { AdminSlotPicker, AppointmentTravelHints } from "./AppointmentsTravel";
 
 class ApiError extends Error {
   constructor(
@@ -60,11 +61,13 @@ export function AppointmentsBoard({
   initialBlocks = [],
   config,
   initialLast,
+  homeAddress = null,
 }: {
   initial: Appointment[];
   initialBlocks?: AvailabilityBlock[];
   config: PublicCalendarConfig;
   initialLast: CalendarSyncSummary | null;
+  homeAddress?: string | null;
 }) {
   const tz = config.timezone;
   const [items, setItems] = useState(initial);
@@ -418,7 +421,7 @@ export function AppointmentsBoard({
           Events added straight in Google Calendar show up here after a sync (automatic daily, and whenever you press the button;
           Google&apos;s feed can take a few minutes to update). No invitations are ever sent. Completed appointments with an address
           feed the Mileage Tracker. Business hours, days off, and the travel radius live in{" "}
-          <a href="/admin/settings/scheduling">Settings → Scheduling</a>.
+          <a href="/admin/settings/scheduling">Settings → Scheduling</a>. Travel times shown here are estimates (Google, OSRM, or the default from Scheduling).
         </div>
       </div>
 
@@ -520,6 +523,31 @@ export function AppointmentsBoard({
               Address
               <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Street, town, state" />
             </label>
+            <AppointmentTravelHints
+              address={form.address}
+              homeAddress={homeAddress}
+              previousAddress={
+                items
+                  .filter((a) => (a.status === "scheduled" || a.status === "completed") && !a.all_day && a.address && a.id !== form.id)
+                  .filter((a) => ymd(a.starts_at) === form.date && hm(a.starts_at) < (form.start || "99:99"))
+                  .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+                  .at(-1)?.address ?? null
+              }
+            />
+            {!form.all_day && form.date && (
+              <AdminSlotPicker
+                date={form.date}
+                address={form.address}
+                durationMin={(() => {
+                  const [sh, sm] = form.start.split(":").map(Number);
+                  const [eh, em] = form.end.split(":").map(Number);
+                  const mins = eh * 60 + em - (sh * 60 + sm);
+                  return mins > 0 ? mins : 60;
+                })()}
+                tz={tz}
+                onPick={(start, end) => setForm({ ...form, start, end })}
+              />
+            )}
             <label>
               Notes
               <textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />

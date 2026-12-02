@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MonthlyMileage, PublicSettings, Trip } from "@/lib/mileage/types";
 import { IRS_STANDARD, PURPOSE_OPTIONS, rateFor } from "@/lib/mileage/types";
+import { TravelEstimateLabel } from "@/components/TravelEstimateLabel";
 
 type Tab = "live" | "address" | "manual";
 
@@ -592,13 +593,13 @@ function RouteCalc({
   const [f, setF] = useState<TripForm>({ ...emptyForm(), from_address: home ?? "" });
   const [roundTrip, setRoundTrip] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ miles: number; minutes: number; provider: string } | null>(null);
+  const [result, setResult] = useState<{ miles: number; minutes: number; provider: string; source?: "google" | "osrm" | "default" | "same_address"; assumed?: boolean; label?: string; title?: string } | null>(null);
 
   async function calc() {
     setBusy(true);
     setResult(null);
     try {
-      const r = await api<{ miles: number; minutes: number; provider: string }>("/api/mileage/distance", {
+      const r = await api<{ miles: number; minutes: number; provider: string; source?: "google" | "osrm" | "default" | "same_address"; assumed?: boolean }>("/api/mileage/distance", {
         method: "POST",
         body: JSON.stringify({ from: f.from_address, to: f.to_address, round_trip: roundTrip }),
       });
@@ -642,7 +643,16 @@ function RouteCalc({
         {result && (
           <span>
             <strong className="teal">{fmtMi(result.miles, 2)} mi</strong>
-            <span className="muted"> · about {result.minutes} min driving · {result.provider === "google" ? "Google Maps" : "OpenStreetMap"}</span>
+            <span className="muted">
+              {" "}
+              ·{" "}
+              <TravelEstimateLabel
+                minutes={result.minutes}
+                source={result.source ?? (result.provider === "google" ? "google" : "osrm")}
+                assumed={result.assumed}
+              />
+              {roundTrip ? " (round trip)" : ""}
+            </span>
           </span>
         )}
       </div>

@@ -23,6 +23,8 @@ const schema = z.object({
   buffer_minutes: int(0, 24 * 60),
   slot_interval_minutes: int(5, 240),
   default_travel_minutes: int(0, 24 * 60),
+  use_google_maps: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()),
+  google_routes_daily_cap: int(0, 100_000),
   max_travel_miles: z.preprocess((v) => {
     const s = String(v ?? "").trim();
     if (!s) return null;
@@ -72,6 +74,8 @@ export async function saveScheduling(formData: FormData) {
     buffer_minutes: formData.get("buffer_minutes"),
     slot_interval_minutes: formData.get("slot_interval_minutes"),
     default_travel_minutes: formData.get("default_travel_minutes"),
+    use_google_maps: formData.get("use_google_maps"),
+    google_routes_daily_cap: formData.get("google_routes_daily_cap"),
     max_travel_miles: formData.get("max_travel_miles"),
   });
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Check the scheduling fields");

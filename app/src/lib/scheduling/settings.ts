@@ -32,6 +32,8 @@ export interface SchedulingSettings {
   slot_interval_minutes: number;
   max_travel_miles: number | null;
   default_travel_minutes: number;
+  use_google_maps: boolean;
+  google_routes_daily_cap: number;
   updated_at: string | null;
 }
 
@@ -77,6 +79,8 @@ function normalize(row: {
   slot_interval_minutes?: number | null;
   max_travel_miles?: number | string | null;
   default_travel_minutes?: number | null;
+  use_google_maps?: boolean | null;
+  google_routes_daily_cap?: number | null;
   updated_at?: string | null;
 }): SchedulingSettings {
   const miles = row.max_travel_miles == null || row.max_travel_miles === "" ? null : Number(row.max_travel_miles);
@@ -89,6 +93,8 @@ function normalize(row: {
     slot_interval_minutes: Math.min(Math.max(row.slot_interval_minutes ?? 30, 5), 240),
     max_travel_miles: miles != null && Number.isFinite(miles) && miles >= 0 ? miles : null,
     default_travel_minutes: Math.min(Math.max(row.default_travel_minutes ?? 30, 0), 24 * 60),
+    use_google_maps: row.use_google_maps !== false,
+    google_routes_daily_cap: Math.min(Math.max(row.google_routes_daily_cap ?? 200, 0), 100_000),
     updated_at: row.updated_at ?? null,
   };
 }
@@ -141,6 +147,8 @@ export async function updateSchedulingSettings(
     slot_interval_minutes: patch.slot_interval_minutes ?? current.slot_interval_minutes,
     max_travel_miles: patch.max_travel_miles === undefined ? current.max_travel_miles : patch.max_travel_miles,
     default_travel_minutes: patch.default_travel_minutes ?? current.default_travel_minutes,
+    use_google_maps: patch.use_google_maps ?? current.use_google_maps,
+    google_routes_daily_cap: patch.google_routes_daily_cap ?? current.google_routes_daily_cap,
   });
   const db = createAdminClient();
   const hoursJson: Record<string, DayHours> = {};
@@ -156,6 +164,8 @@ export async function updateSchedulingSettings(
       slot_interval_minutes: next.slot_interval_minutes,
       max_travel_miles: next.max_travel_miles,
       default_travel_minutes: next.default_travel_minutes,
+      use_google_maps: next.use_google_maps,
+      google_routes_daily_cap: next.google_routes_daily_cap,
     })
     .select("*")
     .single();
