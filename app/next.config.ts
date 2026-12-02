@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
     // capped at 2.5 MB, so allow a little more than that for the form body.
     serverActions: { bodySizeLimit: "3mb" },
   },
+  // Keep the default Javier watermark logo in every serverless function that
+  // may stamp a preview (upload complete, settings, regenerate).
+  outputFileTracingIncludes: {
+    "/*": ["./src/lib/watermark/assets/**"],
+  },
   async rewrites() {
     return {
       // The static demo dashboard (copied from /src into public/) stays at

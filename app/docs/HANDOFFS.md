@@ -56,15 +56,77 @@ alter table projects add constraint projects_service_fk foreign key (service_id)
 alter table projects add constraint projects_appointment_fk foreign key (appointment_id) references appointments(id);
 ```
 
-## 5. Marked photos to Watermark to Invoice and locked gallery. CONTRACT SET
+## 5. Marked photos to Watermark to Invoice and locked gallery. READY (P7 built)
 
-- Aileen's gallery sets `photos.is_sample = true` on the photos the admin marks.
+- Aileen's gallery sets `photos.is_sample = true` on the photos the admin marks
+  (star toggle on `/admin/galleries/{id}`).
 - Peter's watermark service reads the original at `photos.original_path` with the service role,
   writes the preview to `storagePaths.preview(customerId, projectId, photoId)` (from `@/lib/storage`),
-  and sets `photos.preview_path`.
-- Peter makes previews for **every** photo, not only samples, because a locked gallery shows
-  watermarked previews only. Samples are the subset used in the invoice email.
-- Everyone serves files through `/api/files/{photoId}?v=preview`. Never sign URLs directly from UI code.
+  and sets `photos.preview_path`. The original is never overwritten.
+- Previews are made for **every** uploaded photo (on upload, and when you press
+  Regenerate), because a locked gallery shows watermarked previews only. Samples
+  are the subset used in the invoice email.
+- Everyone serves files through `/api/files/{photoId}?v=preview` in the app.
+  Never sign original URLs from UI code. Invoice emails may use the signed
+  preview URLs from the endpoint below (preview files only).
+
+### Watermark settings and regenerate
+
+- Admin: Settings > Watermark (`/admin/settings/watermark`). Logo or text, opacity,
+  position (center, four corners, tiled), size. Live preview uses a stand-in image.
+  Default logo is the Javier Rosa Photography logo (replaceable). Changing settings
+  does not rewrite existing previews until you press **Regenerate**.
+- Per-gallery regenerate is on the gallery page. Migration: `0010_watermark.sql`
+  (`watermark_settings`, plus `photos.watermarked_at` / `watermark_hash`).
+- Code: `src/lib/watermark/{apply,generate,samples,settings,types}.ts`.
+
+### Internal API (invoice email) — preview URLs only
+
+`GET /api/watermark/samples?gallery_id=` *or* `project_id=` *or* `customer_id=`
+
+Optional: `samples_only=1` (default: invoice samples only), `samples_only=0` (every
+photo that has a watermarked preview, for a locked gallery), `ttl=3600` (seconds,
+max 3600), `limit=40`.
+
+Auth: signed-in admin, **or** header `x-internal-secret: $INTERNAL_API_SECRET`.
+
+Response:
+
+```json
+{
+  "ok": true,
+  "kind": "preview",
+  "ttl_seconds": 3600,
+  "samples_only": true,
+  "galleries": [
+    {
+      "gallery_id": "…",
+      "project_id": "…",
+      "customer_id": "…",
+      "title": "…",
+      "photos": [
+        { "photo_id": "…", "filename": "front.jpg", "is_sample": true, "url": "https://…signed-preview-only…" }
+      ]
+    }
+  ]
+}
+```
+
+`url` is a short-lived signed URL of the **watermarked preview** (`preview_path`).
+Original and thumbnail paths are never signed or returned.
+
+### Helper for the locked customer gallery view
+
+```ts
+import { getLockedGalleryPreviewLinks } from "@/lib/watermark/samples";
+const photos = await getLockedGalleryPreviewLinks(galleryId);
+// [{ photo_id, filename, is_sample, href: "/api/files/{id}?v=preview" }]
+```
+
+`/api/files/{id}?v=preview` already refuses originals and thumbs while the
+gallery is locked. Aileen can also keep using `sampleUrlsForProject(projectId)`
+from `@/lib/invoices` (now backed by the same helper).
+
 
 ## 6. Trips to Activity overview (Peter provides). READY (P8 built)
 
@@ -134,9 +196,10 @@ confirmations).
   that have no photos yet (handoff 3).
 - Photos upload straight to the private `photos` bucket; each finished photo
   has `status = 'uploaded'`, a thumbnail (`thumb_path`) and `is_sample`.
-- **Watermark (P7, Peter):** make a watermarked preview for each uploaded
-  photo, write it to `storagePaths.preview(...)` and set `photos.preview_path`.
-  Locked galleries show customers only `preview_path` files.
+- **Watermark (P7, Peter). READY:** watermarked previews for each uploaded
+  photo, written to `storagePaths.preview(...)` (`photos.preview_path`).
+  Settings at `/admin/settings/watermark`. Locked galleries show customers only
+  `preview_path` files. Contract: see handoff 5 above.
 
 ## Invoices and Stripe (A6, Aileen). READY
 

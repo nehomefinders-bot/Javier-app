@@ -1,7 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PHOTO_BUCKET } from "@/lib/storage";
 
 /**
  * A6 Invoicing and Stripe payments (Aileen). Full payment only.
@@ -378,22 +377,10 @@ export async function settleIfPaid(invoiceId: string): Promise<boolean> {
   return true;
 }
 
-/** Watermarked invoice samples (Peter's P7 previews) for the pay page. */
+/** Watermarked invoice samples (P7 previews) for the pay page and emails. */
 export async function sampleUrlsForProject(projectId: string, max = 6): Promise<string[]> {
-  const db = createAdminClient();
-  const { data: gallery } = await db.from("galleries").select("id").eq("project_id", projectId).maybeSingle();
-  if (!gallery) return [];
-  const { data: photos } = await db
-    .from("photos")
-    .select("preview_path")
-    .eq("gallery_id", gallery.id)
-    .eq("status", "uploaded")
-    .eq("is_sample", true)
-    .not("preview_path", "is", null)
-    .order("sort_order")
-    .limit(max);
-  const paths = (photos ?? []).map((p) => p.preview_path as string);
-  if (!paths.length) return [];
-  const { data } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 3600);
-  return (data ?? []).map((d) => d.signedUrl).filter(Boolean) as string[];
+  const { getWatermarkedSamples } = await import("@/lib/watermark/samples");
+  const res = await getWatermarkedSamples({ projectId, samplesOnly: true, ttl: 3600, limit: max });
+  return res.galleries.flatMap((g) => g.photos.map((p) => p.url)).slice(0, max);
 }
+

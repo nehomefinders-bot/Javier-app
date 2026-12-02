@@ -210,6 +210,16 @@ export async function completeUpload(photoId: string): Promise<CompletedUpload> 
   if (error) throw error;
 
   await refreshGalleryStatus(photo.gallery_id);
+
+  // P7: watermarked preview for the locked gallery (and invoice samples).
+  // Failure must not fail the upload; the original is already safely stored.
+  try {
+    const { generatePreviewForPhoto } = await import("@/lib/watermark/generate");
+    await generatePreviewForPhoto(photoId, { force: true });
+  } catch (e) {
+    console.error("watermark preview failed", e);
+  }
+
   return { photoId, width, height, thumb: Boolean(thumbPath) };
 }
 
@@ -288,6 +298,15 @@ export async function setSample(photoId: string, isSample: boolean): Promise<voi
     .eq("status", "uploaded");
   if (error) throw error;
   if (!count) throw new GalleryError("Photo not found", 404);
+  // If this was just marked as an invoice sample and it has no preview yet, make one now.
+  if (isSample) {
+    try {
+      const { generatePreviewForPhoto } = await import("@/lib/watermark/generate");
+      await generatePreviewForPhoto(photoId);
+    } catch (e) {
+      console.error("watermark preview failed", e);
+    }
+  }
 }
 
 /** Grant or remove the customer's access to a gallery, with an audit log entry. */

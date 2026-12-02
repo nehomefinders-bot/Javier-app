@@ -4,6 +4,7 @@ const TABS = [
   ["profile", "Business Profile", "/admin/settings"],
   ["services", "Services & job times", "/admin/settings/services"],
   ["intake", "Intake form", "/admin/settings/intake"],
+  ["watermark", "Watermark", "/admin/settings/watermark"],
 ] as const;
 
 export function SettingsTabs({ active }: { active: (typeof TABS)[number][0] }) {

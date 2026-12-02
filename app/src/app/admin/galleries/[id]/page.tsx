@@ -57,6 +57,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   }));
   const totalBytes = grid.reduce((n, p) => n + p.sizeBytes, 0);
   const samples = grid.filter((p) => p.isSample).length;
+  const previews = grid.filter((p) => p.hasPreview).length;
 
   const flipAccess = toggleAccess.bind(null, gallery.id, !gallery.access_granted);
 
@@ -93,7 +94,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           <span className={`badge ${gallery.delivery_status}`}>{statusLabel(gallery.delivery_status)}</span>
           <span className="muted">
             {grid.length} photo{grid.length === 1 ? "" : "s"} · {formatBytes(totalBytes)} · {samples} sample
-            {samples === 1 ? "" : "s"}
+            {samples === 1 ? "" : "s"} · {previews} watermarked
           </span>
         </div>
       </div>

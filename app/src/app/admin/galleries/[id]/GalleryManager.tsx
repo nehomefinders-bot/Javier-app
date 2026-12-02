@@ -64,6 +64,8 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
   const [dragging, setDragging] = useState(false);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [regenBusy, setRegenBusy] = useState(false);
+  const [regenMsg, setRegenMsg] = useState<string | null>(null);
   const [samples, setSamples] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Record<string, boolean>>({});
   const [selectMode, setSelectMode] = useState(false);
@@ -146,6 +148,40 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
     const fresh = failed.map((it) => ({ ...it, state: "waiting" as const, progress: 0, error: undefined, photoId: undefined }));
     setQueue((q) => q.map((it) => fresh.find((f) => f.key === it.key) ?? it));
     void run(fresh);
+  }
+
+
+  async function regeneratePreviews() {
+    if (!confirm("Regenerate watermarked previews for this gallery? Original photos are not changed.")) return;
+    setRegenBusy(true);
+    setRegenMsg(null);
+    try {
+      let remaining = 0;
+      let processed = 0;
+      let failed = 0;
+      do {
+        const res = await fetch("/api/watermark/regenerate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ gallery_id: galleryId, force: true }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error ?? "Could not regenerate previews");
+        processed += body.processed ?? 0;
+        failed += body.failed ?? 0;
+        remaining = body.remaining ?? 0;
+      } while (remaining > 0 && failed < 10);
+      setRegenMsg(
+        failed
+          ? `Finished with ${failed} problem${failed === 1 ? "" : "s"}. ${processed} preview${processed === 1 ? "" : "s"} updated.`
+          : `Updated ${processed} watermarked preview${processed === 1 ? "" : "s"}.`,
+      );
+      router.refresh();
+    } catch (e) {
+      setRegenMsg((e as Error).message);
+    } finally {
+      setRegenBusy(false);
+    }
   }
 
   async function toggleSample(p: GridPhoto) {
@@ -314,13 +350,19 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
         </h2>
         {visible.length > 0 && !selectMode && (
           <div className="row">
-            <span className="muted gl-hint">★ marks an invoice sample: it gets watermarked and shown on the invoice.</span>
+            <span className="muted gl-hint">★ marks an invoice sample (shown in the invoice email). Every photo also gets a watermarked preview for the locked client gallery.</span>
+            <a className="button secondary" href="/admin/settings/watermark">Watermark settings</a>
+            <button type="button" className="secondary" disabled={regenBusy} onClick={() => void regeneratePreviews()}>
+              {regenBusy ? "Regenerating…" : "Regenerate previews"}
+            </button>
             <button type="button" className="secondary" onClick={() => setSelectMode(true)}>
               Select photos
             </button>
           </div>
         )}
       </div>
+
+      {regenMsg && <p className="muted gl-hint">{regenMsg}</p>}
 
       {selectMode && (
         <div className="card gl-selectbar">
@@ -399,6 +441,13 @@ export function GalleryManager({ galleryId, photos }: { galleryId: string; photo
                     {formatBytes(p.sizeBytes)}
                   </span>
                   <span className="gl-cap-actions">
+                    {p.hasPreview ? (
+                      <a href={`/api/files/${p.id}?v=preview`} target="_blank" rel="noopener noreferrer" title="Watermarked preview">
+                        Preview
+                      </a>
+                    ) : (
+                      <span className="muted">No watermark yet</span>
+                    )}
                     <a href={`/api/files/${p.id}?v=original&download=1`}>Download</a>
                     <button type="button" className="gl-del" onClick={() => remove(p)}>
                       Delete
