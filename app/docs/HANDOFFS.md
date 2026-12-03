@@ -544,3 +544,9 @@ do not block a clock time).
 - **"Your photos are ready" email:** `sendGalleryReadyEmail()` sends through Resend and logs to your `email_log` with the new kind `gallery_ready` and new column `email_log.gallery_id`. Reuses `emailFromAddress()`, `resendConfigured()`, `publicSiteUrl()` from `src/lib/email/send.ts`.
 - **Manual release / undo / resend email:** Delivery panel on `/admin/galleries/{id}`. Logged in `gallery_access_log` (new actions `download`, `ready_email`).
 - **Downloaded:** a client download sets `galleries.delivery_status = 'downloaded'`, `first_downloaded_at`, `download_count`, and the project to `delivered`. Admin downloads are not counted.
+
+## A4 Business dashboard (Aileen)
+
+- `GET /api/dashboard/summary` (admin only) → `getDashboardSummary()` in `src/lib/dashboard.ts`. Eastern time for "today" and "this month".
+- Reads your tables: `appointments` (bookings per month, next 7 days, `ready_for_upload` queue), `mileage_trips` (miles per month, `deleted_at` excluded), `intake_submissions` (new inquiries this week).
+- The dashboard home (`/index.html`) gets `public/dashboard-live.js`, injected by `scripts/copy-demo.mjs` like `app-bridge.js`. It swaps the top stats and "Today at a Glance" for live numbers and hides the DEMO appointments panel. If the API fails, the original design stays.

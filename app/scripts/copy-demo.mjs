@@ -22,8 +22,13 @@ for (const entry of readdirSync(demoDir)) {
 }
 // Hook the dashboard up to the real app (sidebar links, sign out).
 const indexPath = join(publicDir, "index.html");
-const html = readFileSync(indexPath, "utf8");
+let html = readFileSync(indexPath, "utf8");
 if (!html.includes("/app-bridge.js")) {
-  writeFileSync(indexPath, html.replace("</body>", '<script src="/app-bridge.js" defer></script></body>'));
+  html = html.replace("</body>", '<script src="/app-bridge.js" defer></script></body>');
 }
+// A4: live numbers on the dashboard home
+if (!html.includes("/dashboard-live.js")) {
+  html = html.replace("</body>", '<script src="/dashboard-live.js" defer></script></body>');
+}
+writeFileSync(indexPath, html);
 console.log("copy-demo: demo copied into public/ and connected to the app");
