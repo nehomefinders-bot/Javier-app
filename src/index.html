@@ -242,144 +242,7 @@ button.item,button.stat{font:inherit;color:inherit;text-align:left;width:100%}
 #v-client-touches button.ct-btn{background:var(--ct-gold);color:#152033;border:0;border-radius:999px;padding:10px 16px;font-weight:700;margin-top:12px;cursor:pointer}
 #v-client-touches button.ct-btn:disabled{opacity:.5;cursor:not-allowed}
 #v-client-touches .ct-note{font-size:12px;color:var(--ct-muted);margin-top:8px}
-</style><!--JR_CT_STYLE_END--><!--JR_MO_STYLE_START--><style id="javier-missed-opportunity-css">
-/* Missed-opportunity card + modal */
-#jr-missed-opportunity-card.jr-mo-card{
-  display:block;width:min(260px,100%);margin:0 0 14px auto;
-  padding:11px 13px 10px 15px;
-  border-radius:14px;
-  background:#fffffff5;
-  border:1px solid #ffffffa8;
-  box-shadow:0 10px 28px #173b5228,0 1px 0 #fff inset;
-  color:#10243f;
-  font-family:Inter,'Segoe UI',Arial,sans-serif;
-  line-height:1.35;
-  cursor:pointer;
-  text-align:left;
-  appearance:none;-webkit-appearance:none;
-  position:relative;
-}
-#jr-missed-opportunity-card.jr-mo-card:before{
-  content:'';position:absolute;left:0;top:11px;bottom:11px;width:3px;
-  border-radius:3px;background:#FFEB3B;box-shadow:0 0 0 1px #e6d54a66;
-}
-#jr-missed-opportunity-card.jr-mo-card:hover,
-#jr-missed-opportunity-card.jr-mo-card:focus-visible{
-  box-shadow:0 12px 32px #173b5238,0 0 0 2px #FFEB3B88;
-  outline:none;
-}
-#jr-missed-opportunity-card .jr-mo-kicker{
-  margin:0;font:600 10px/1.2 Inter,'Segoe UI',Arial,sans-serif;
-  letter-spacing:.04em;text-transform:uppercase;color:#5a6b7e;
-}
-#jr-missed-opportunity-card .jr-mo-figure{
-  margin:5px 0 4px;font:700 22px/1.1 Georgia,serif;color:#091c36;
-}
-#jr-missed-opportunity-card .jr-mo-figure span{
-  font:500 12px/1 Inter,'Segoe UI',Arial,sans-serif;color:#3e536b;margin-left:2px;
-}
-#jr-missed-opportunity-card .jr-mo-blurb{
-  margin:0;font:12px/1.4 Inter,'Segoe UI',Arial,sans-serif;color:#2f4258;
-}
-#jr-missed-opportunity-card .jr-mo-cta{
-  margin:7px 0 0;font:600 11px/1.2 Inter,'Segoe UI',Arial,sans-serif;color:#2f6fd6;
-}
-#jr-missed-opportunity-card .jr-mo-note{
-  margin:5px 0 0;font:10px/1.35 Inter,'Segoe UI',Arial,sans-serif;color:#8a96a5;
-}
-#jr-mo-modal.jr-mo-modal[hidden]{display:none!important}
-#jr-mo-modal.jr-mo-modal{
-  position:fixed;inset:0;z-index:80;
-  display:flex;align-items:center;justify-content:center;
-  padding:18px 14px;
-  background:#0d1b36a8;
-  font-family:Inter,'Segoe UI',Arial,sans-serif;
-  color:#10243f;
-}
-#jr-mo-modal .jr-mo-dialog{
-  position:relative;
-  width:min(720px,100%);
-  max-height:min(88vh,820px);
-  overflow:auto;
-  background:#fff;
-  border-radius:18px;
-  border:1px solid #ffffffa8;
-  box-shadow:0 24px 60px #0d1b3666;
-  padding:22px 22px 18px;
-}
-#jr-mo-modal .jr-mo-dialog:before{
-  content:'';position:absolute;left:0;top:16px;bottom:16px;width:4px;
-  border-radius:4px;background:#FFEB3B;
-}
-#jr-mo-modal .jr-mo-close{
-  position:absolute;top:12px;right:12px;
-  width:34px;height:34px;border-radius:10px;
-  border:1px solid #d5dde8;background:#f5f7fb;color:#2f4258;
-  font:700 18px/1 Inter,'Segoe UI',Arial,sans-serif;
-  display:grid;place-items:center;cursor:pointer;
-}
-#jr-mo-modal .jr-mo-close:hover,#jr-mo-modal .jr-mo-close:focus-visible{
-  background:#FFEB3B;border-color:#e6d54a;outline:none;
-}
-#jr-mo-modal h2{
-  margin:0 28px 6px 0;font:700 22px/1.2 Georgia,serif;color:#091c36;
-}
-#jr-mo-modal .jr-mo-sub{
-  margin:0 28px 14px 0;font:13px/1.45 Inter,'Segoe UI',Arial,sans-serif;color:#3e536b;
-}
-#jr-mo-modal .jr-mo-rows{display:flex;flex-direction:column;gap:10px}
-#jr-mo-modal .jr-mo-row{
-  border:1px solid #e3e9f1;border-radius:12px;background:#f7f9fc;
-  padding:11px 12px;
-}
-#jr-mo-modal .jr-mo-row h3{
-  margin:0 0 6px;font:600 13px/1.3 Inter,'Segoe UI',Arial,sans-serif;color:#091c36;
-}
-#jr-mo-modal .jr-mo-grid{
-  display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;
-}
-#jr-mo-modal .jr-mo-label{
-  display:block;font:600 10px/1.2 Inter,'Segoe UI',Arial,sans-serif;
-  letter-spacing:.03em;text-transform:uppercase;color:#7a8798;margin-bottom:2px;
-}
-#jr-mo-modal .jr-mo-cell{
-  margin:0;font:12px/1.4 Inter,'Segoe UI',Arial,sans-serif;color:#2f4258;
-}
-#jr-mo-modal .jr-mo-fix{grid-column:1/-1}
-#jr-mo-modal .jr-mo-total{
-  margin-top:14px;padding:12px 14px;border-radius:12px;
-  background:linear-gradient(135deg,#fff8d6,#fffef8);
-  border:1px solid #f0e08a;
-}
-#jr-mo-modal .jr-mo-total strong{
-  display:block;font:700 16px/1.25 Georgia,serif;color:#091c36;
-}
-#jr-mo-modal .jr-mo-total p{
-  margin:4px 0 0;font:12px/1.4 Inter,'Segoe UI',Arial,sans-serif;color:#3e536b;
-}
-#jr-mo-modal .jr-mo-get{
-  margin:12px 0 0;font:12px/1.45 Inter,'Segoe UI',Arial,sans-serif;color:#2f4258;
-}
-#jr-mo-modal .jr-mo-foot{
-  margin:12px 0 0;font:10px/1.4 Inter,'Segoe UI',Arial,sans-serif;color:#8a96a5;
-}
-@media screen and (max-width:480px){
-  #jr-missed-opportunity-card.jr-mo-card{
-    width:100%;margin:0 0 12px 0;padding:9px 11px 9px 13px;border-radius:12px;
-  }
-  #jr-missed-opportunity-card .jr-mo-figure{font-size:18px}
-  #jr-missed-opportunity-card .jr-mo-blurb{font-size:11px}
-  #jr-mo-modal{padding:10px 8px;align-items:flex-end}
-  #jr-mo-modal .jr-mo-dialog{
-    width:100%;max-height:92vh;border-radius:16px 16px 10px 10px;padding:18px 14px 14px;
-  }
-  #jr-mo-modal h2{font-size:18px}
-  #jr-mo-modal .jr-mo-grid{grid-template-columns:1fr}
-}
-@media print{
-  #jr-missed-opportunity-card,#jr-mo-modal{display:none!important}
-}
-</style><!--JR_MO_STYLE_END--><!--JR_QB_STYLE_START--><style id="javier-quickbooks-css">
+</style><!--JR_CT_STYLE_END--><!--JR_QB_STYLE_START--><style id="javier-quickbooks-css">
 #v-quickbooks .qb-wrap{max-width:720px;margin:16px 0}
 #v-quickbooks .qb-panel{background:#ffffffc4;border:1px solid #fff;border-radius:16px;padding:22px 20px;box-shadow:0 8px 27px #244a6412}
 #v-quickbooks .qb-note{color:#2f4258;font-size:13.5px;margin:0 0 16px;line-height:1.5}
@@ -413,7 +276,7 @@ window.HIDDEN_NAV = ["marketing", "payroll", "insurance", "docs", "sop"];
 <div class="snap"><div class="snaphead"><b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> Today at a Glance</b><span>Illustrative layout · fills in from your bookings</span></div>
  <div class="snapgrid"><button class="click" onclick="tool(&#39;clients&#39;,0)"><small>Today’s shoots</small><b>Shoots</b><span>From your booking form &amp; calendar</span></button><button class="click" onclick="tool(&#39;photos&#39;,1)"><small>Deliveries due</small><b>Deadlines</b><span>Badges <span class="bd blue">&gt;48h</span><span class="bd amber">2–48h</span><span class="bd red">&lt;2h</span></span></button><button class="click" onclick="tool(&#39;finance&#39;,0)"><small>Unpaid invoices</small><b>Reminders</b><span>Auto follow-up at 1, 3 and 7 days</span></button></div></div>
 <!--JR_DEMO_PANEL_START--><div class="jr-demo-panel" role="note"><div class="jr-demo-kicker"><span class="jr-demo-badge">DEMO</span><h3>Sample appointments — how bookings will look</h3></div><p>Illustrative only. Open the Appointments tab to see the demo calendar. These are not real bookings.</p><table class="jr-demo-table"><thead><tr><th>When (Eastern)</th><th>Type</th><th>Who</th><th></th></tr></thead><tbody><tr><td>Wed Nov 18, 2026 · 10:00 AM</td><td>Wedding consultation</td><td>Sample Client – Demo</td><td><span class="jr-demo-badge">DEMO</span></td></tr><tr><td>Sat Nov 21, 2026 · 2:00 PM</td><td>Real estate shoot</td><td>Sample Client – Demo</td><td><span class="jr-demo-badge">DEMO</span></td></tr></tbody></table><p class="jr-demo-note">Sample layout only. These rows are fictional, are not saved to this browser, and are not real client, booking, or financial records.</p></div><!--JR_DEMO_PANEL_END--><div class="sectionbar"><h2>Your departments</h2><div class="tools"><span class="hint">Click any tile or card to open it</span></div></div>
-<!--JR_MO_CARD_START--><button type="button" id="jr-missed-opportunity-card" class="jr-mo-card" aria-label="Your missed opportunity — open details" aria-haspopup="dialog" aria-controls="jr-mo-modal"><p class="jr-mo-kicker">Your missed opportunity</p><p class="jr-mo-figure">$163,200 <span>a year</span></p><p class="jr-mo-blurb">What slips away each year from missed calls, phone bookings, unpaid invoices, delivery time, and follow-ups.</p><p class="jr-mo-cta">See how →</p><p class="jr-mo-note">Estimated figure, illustrative only — not measured results.</p></button><!--JR_MO_CARD_END--><div class="tiles"><button class="tile burgundy" onclick="go('marketing')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h4l8 5V5L7 10z"/><path d="M19 9a4 4 0 0 1 0 6"/></svg></span><h3>Marketing</h3><p>Ads, follow-up, referrals and programs that keep agents booking.</p><span class="cnt">10 tools</span><span class="arrow">›</span></button><button class="tile navy" onclick="go('photos')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="4"/></svg></span><h3>Photos</h3><p>From memory card to delivered gallery, on deadline.</p><span class="cnt">4 tools</span><span class="arrow">›</span></button><button class="tile blue" onclick="go('clients')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg></span><h3>Clients</h3><p>Bookings, every shoot’s status and every agent in one place.</p><span class="cnt">6 tools</span><span class="arrow">›</span></button><!--JR_APPT_TILE_START--><button class="tile navy" onclick="go('appointments')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h3>Appointments</h3><p>A calendar of bookings and consultations, ready to sync to Google Calendar.</p><span class="cnt">Demo calendar</span><span class="arrow">›</span></button><!--JR_APPT_TILE_END--><!--JR_CT_TILE_START--><button class="tile navy" onclick="go('client-touches')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z"/><circle cx="12" cy="11" r="2.5"/></svg></span><span class="label">Client Touches</span><span class="sub">Anniversary cards · draft workflow</span><span class="arrow">›</span></button><!--JR_CT_TILE_END--><button class="tile gold" onclick="go('tax')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span><h3>Tax</h3><p>Set aside, stay on schedule and hand off a clean year-end.</p><span class="cnt">5 tools</span><span class="arrow">›</span></button><button class="tile silver" onclick="go('finance')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><h3>Finance</h3><p>Income, expenses and books that stay current on their own.</p><span class="cnt">5 tools</span><span class="arrow">›</span></button><button class="tile gold" onclick="go('docs')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg></span><h3>Business Documents</h3><p>SOPs, contracts, client forms and pricing, all in one place.</p><span class="cnt">4 tools</span><span class="arrow">›</span></button></div>
+<div class="tiles"><button class="tile burgundy" onclick="go('marketing')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h4l8 5V5L7 10z"/><path d="M19 9a4 4 0 0 1 0 6"/></svg></span><h3>Marketing</h3><p>Ads, follow-up, referrals and programs that keep agents booking.</p><span class="cnt">10 tools</span><span class="arrow">›</span></button><button class="tile navy" onclick="go('photos')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="4"/></svg></span><h3>Photos</h3><p>From memory card to delivered gallery, on deadline.</p><span class="cnt">4 tools</span><span class="arrow">›</span></button><button class="tile blue" onclick="go('clients')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg></span><h3>Clients</h3><p>Bookings, every shoot’s status and every agent in one place.</p><span class="cnt">6 tools</span><span class="arrow">›</span></button><!--JR_APPT_TILE_START--><button class="tile navy" onclick="go('appointments')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h3>Appointments</h3><p>A calendar of bookings and consultations, ready to sync to Google Calendar.</p><span class="cnt">Demo calendar</span><span class="arrow">›</span></button><!--JR_APPT_TILE_END--><!--JR_CT_TILE_START--><button class="tile navy" onclick="go('client-touches')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a7 7 0 0 1 14 0c0 5.5-7 10-7 10z"/><circle cx="12" cy="11" r="2.5"/></svg></span><span class="label">Client Touches</span><span class="sub">Anniversary cards · draft workflow</span><span class="arrow">›</span></button><!--JR_CT_TILE_END--><button class="tile gold" onclick="go('tax')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span><h3>Tax</h3><p>Set aside, stay on schedule and hand off a clean year-end.</p><span class="cnt">5 tools</span><span class="arrow">›</span></button><button class="tile silver" onclick="go('finance')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><h3>Finance</h3><p>Income, expenses and books that stay current on their own.</p><span class="cnt">5 tools</span><span class="arrow">›</span></button><button class="tile gold" onclick="go('docs')"><span class="symbol"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3z"/></svg></span><h3>Business Documents</h3><p>SOPs, contracts, client forms and pricing, all in one place.</p><span class="cnt">4 tools</span><span class="arrow">›</span></button></div>
 <div class="bottom"><button onclick="tool(&#39;clients&#39;,2)" class="panel ph click" style="background-image:linear-gradient(90deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.93) 72%,rgba(255,255,255,.35) 100%),url(embedded/50fe94195c6be773.jpg)"><h3>How a shoot flows</h3><div class="steps"><div><span class="stepnum">1</span>Agent books through your form</div><div><span class="stepnum">2</span>Shoot moves Booked › Shot › Editing</div><div><span class="stepnum">3</span>Your client pays you, and their gallery unlocks automatically.</div></div></button>
 <div class="panel cta"><p>From <b>Jackie Connolly, Endless Prospects</b>. Reply anytime or reach out at <b>endlessprospects.com</b>.</p><div class="ctaimg" style="background-image:url(embedded/073491c4263a3e97.jpg)"></div></div></div></section><section class="view hidden" id="v-marketing"><button class="btn back" onclick="back()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button><div class="detailhead burgundy"><div class="dh-t"><span class="dsym burgundy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h4l8 5V5L7 10z"/><path d="M19 9a4 4 0 0 1 0 6"/></svg></span><div><h2>Marketing</h2><p>Ads, follow-up, referrals and programs that keep agents booking.</p></div></div><div class="dh-ph" style="background-image:url(embedded/073491c4263a3e97.jpg);background-position:70% 50%"><div class="vf tl"></div><div class="vf tr"></div><div class="vf bl"></div><div class="vf br"></div></div></div><!--JR_DEMO_PANEL_START--><div class="jr-demo-panel" role="note"><div class="jr-demo-kicker"><span class="jr-demo-badge">DEMO</span><h3>Sample marketing activity</h3></div><p>These rows show how follow-ups and referrals would appear once your own activity is added.</p><table class="jr-demo-table"><thead><tr><th>Item</th><th>Who</th><th>Status</th><th></th></tr></thead><tbody><tr><td>Follow-up log</td><td>Sample Agent – Demo</td><td>Check-in after a listing appointment</td><td><span class="jr-demo-badge">DEMO</span></td></tr><tr><td>Referral tracker</td><td>Sample Agent – Demo</td><td>Referred Sample Client – Demo</td><td><span class="jr-demo-badge">DEMO</span></td></tr></tbody></table><p class="jr-demo-note">Sample layout only. These rows are fictional, are not saved to this browser, and are not real client, booking, or financial records.</p></div><!--JR_DEMO_PANEL_END--><div class="items"><button class="item click" onclick="tool('marketing',0)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span><b>Ad tracker</b><span class="more">›</span></div><p>Facebook, Instagram &amp; Google, with cost per lead.</p><div class="chips"><span class="c">Facebook</span><span class="c">Instagram</span><span class="c">Google</span></div></button><button class="item click" onclick="tool('marketing',1)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h4"/><circle cx="7" cy="8" r=".6"/></svg></span><b>Follow-up log</b><span class="more">›</span></div><p>Every call, text and email with each agent.</p></button><button class="item click" onclick="tool('marketing',2)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><b>Lead-source chart</b><span class="more">›</span></div><p>See where every booking came from.</p></button><button class="item click" onclick="tool('marketing',3)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 13h18M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zM12 9c2-4 6-4 6-1s-6 1-6 1z"/></svg></span><b>Referral tracker</b><span class="more">›</span></div><p>Who sent you work, with thank-yous.</p></button><button class="item click" onclick="tool('marketing',4)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span><b>Review requests</b><span class="more">›</span></div><p>Asked automatically after every delivery.</p></button><button class="item click" onclick="tool('marketing',5)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg></span><b>Win back agents</b><span class="more">›</span></div><p>Friendly check-ins when an agent goes quiet.</p><div class="chips"><span class="c">60 days</span><span class="c">90 days</span></div></button><button class="item click" onclick="tool('marketing',6)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Listing-season campaigns</b><span class="more">›</span></div><p>Reach agents ahead of busy listing months.</p></button><button class="item click" onclick="tool('marketing',7)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>Posting calendar</b><span class="more">›</span></div><p>Plan portfolio posts ahead of time.</p></button><button class="item click" onclick="tool('marketing',8)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg></span><b>Nurture list</b><span class="more">›</span></div><p>Stay top of mind with new agents.</p></button><button class="item click" onclick="tool('marketing',9)"><div class="ih"><span class="ib"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span><b>Portfolio updates</b><span class="more">›</span></div><p>Fresh work sent to your agent list.</p></button></div></section><section class="view hidden" id="v-demo-proof"><button class="btn back" onclick="back()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button><div class="detailhead navy"><div class="dh-t"><span class="dsym navy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="4"/></svg></span><div><h2>Demo proof</h2><p>A clickable walkthrough of the photo shoot, proof, payment and delivery flow. Simulated only — nothing is booked, charged or delivered.</p></div></div></div><style>
 #ph-demo{margin:24px 0 30px;border:1px solid #ccd5df;border-radius:14px;background:#f8fafc;padding:24px;color:#172c44;line-height:1.55}#ph-demo h3{font-size:24px;margin:0 0 10px}#ph-demo p{margin:12px 0}#ph-demo .ph-disclaimer{padding:14px 18px;background:#fff3d9;border-left:4px solid #b18c49;border-radius:7px}#ph-demo button{font:inherit;border:1px solid #a5b2c1;border-radius:8px;padding:10px 14px;background:white;color:#172c44;cursor:pointer}#ph-demo button:hover{background:#e8eef5}#ph-demo button:disabled{opacity:.48;cursor:not-allowed}#ph-demo button:focus-visible{outline:3px solid #b18c49;outline-offset:3px}#ph-demo #ph-steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:20px 0}#ph-demo #ph-steps button{padding:12px 9px;text-align:left;min-height:160px;display:flex;flex-direction:column;gap:7px;overflow-wrap:anywhere}#ph-demo #ph-steps button[aria-pressed="true"]{background:#172c44;color:white;border-color:#172c44}#ph-demo #ph-steps button[aria-current="step"]{box-shadow:inset 0 0 0 2px #b18c49}#ph-demo #ph-steps span{border:1px solid currentColor;border-radius:50%;width:28px;height:28px;display:grid;place-items:center}#ph-demo #ph-steps b{font-size:13px}#ph-demo #ph-steps small{font-size:11px;margin-top:auto}#ph-demo #ph-current{font-weight:700;border-bottom:1px solid #ccd5df;padding-bottom:16px}#ph-demo .ph-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:24px;align-items:start}#ph-demo #ph-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#ph-demo #ph-actions strong{display:block;font-size:14px;width:100%}#ph-demo .ph-art{position:relative;overflow:hidden;border-radius:9px;background:#dbe7ed;aspect-ratio:4/3}#ph-demo .ph-art svg{width:100%;height:100%;display:block}#ph-demo #ph-watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:800;color:white;text-shadow:0 1px 4px #172c44;transform:rotate(-18deg);pointer-events:none}#ph-demo #ph-message{font-weight:600}#ph-demo #ph-preview-label{font-size:12px}#ph-demo .ph-footer{font-size:12px;border-top:1px solid #ccd5df;margin-top:20px;padding-top:12px}@media(max-width:1050px){#ph-demo #ph-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:700px){#ph-demo{padding:16px}#ph-demo #ph-steps{grid-template-columns:1fr 1fr}#ph-demo #ph-steps button{min-height:130px}#ph-demo .ph-panel{grid-template-columns:1fr}}
@@ -770,43 +633,7 @@ function openJavierDemoProof(){
   window.JavierClientTouches={version:1,render,anniversaryDate,parseYMD,isLeap,templates:CT.templates};
 })();
 </script>
-<!--JR_CT_JS_END--><!--JR_MO_MODAL_START--><div id="jr-mo-modal" class="jr-mo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="jr-mo-title"><div class="jr-mo-dialog" role="document"><button type="button" class="jr-mo-close" id="jr-mo-close" aria-label="Close">×</button><h2 id="jr-mo-title">Where your time and money are slipping away</h2><p class="jr-mo-sub">Based on about 20 shoots a week at $800 each, roughly $16,000 a week in gross bookings. Small leaks in calls, booking, payments, delivery and follow-up add up.</p><div class="jr-mo-rows"><article class="jr-mo-row"><h3>1. Missed calls &amp; slow replies while mid-shoot</h3><div class="jr-mo-grid"><div><span class="jr-mo-label">What&apos;s happening</span><p class="jr-mo-cell">1 missed call a week ≈ 1 shoot lost.</p></div><div><span class="jr-mo-label">What it costs</span><p class="jr-mo-cell">$41,600 a year (1 × $800 × 52).</p></div><div class="jr-mo-fix"><span class="jr-mo-label">How we fix it</span><p class="jr-mo-cell">An assistant answers delivery-status calls using only verified delivery info — never a made-up ETA.</p></div></div></article><article class="jr-mo-row"><h3>2. Phone bookings</h3><div class="jr-mo-grid"><div><span class="jr-mo-label">What&apos;s happening</span><p class="jr-mo-cell">5 hours a week on booking calls (260 hours a year, owner estimate). 1 missed booking a week.</p></div><div><span class="jr-mo-label">What it costs</span><p class="jr-mo-cell">$41,600 a year (1 × $800 × 52).</p></div><div class="jr-mo-fix"><span class="jr-mo-label">How we fix it</span><p class="jr-mo-cell">Clients self-book online in your CRM, with calendar holds and confirmations automatic.</p></div></div></article><article class="jr-mo-row"><h3>3. Unpaid invoices</h3><div class="jr-mo-grid"><div><span class="jr-mo-label">What&apos;s happening</span><p class="jr-mo-cell">4 hours a month sending invoices and chasing payment. 2 unpaid $800 invoices a month.</p></div><div><span class="jr-mo-label">What it costs</span><p class="jr-mo-cell">$19,200 a year ($1,600 × 12). Counts only invoices that would remain unpaid, not merely late.</p></div><div class="jr-mo-fix"><span class="jr-mo-label">How we fix it</span><p class="jr-mo-cell">Automatic GHL invoices and reminders; watermarked delivery previews; clean final files released after payment is confirmed. Proposed — not yet built.</p></div></div></article><article class="jr-mo-row"><h3>4. Delivery packaging</h3><div class="jr-mo-grid"><div><span class="jr-mo-label">What&apos;s happening</span><p class="jr-mo-cell">Drone, photo, video, and Zillow formats — about 4–5 hours a day current burden (estimate; savings not yet proven).</p></div><div><span class="jr-mo-label">What it costs</span><p class="jr-mo-cell">If it frees capacity for 1 separate extra shoot a week: $41,600 a year. Otherwise the value is time back.</p></div><div class="jr-mo-fix"><span class="jr-mo-label">How we fix it</span><p class="jr-mo-cell">Workflow audit with export presets and organized delivery packaging. Proposed.</p></div></div></article><article class="jr-mo-row"><h3>5. Follow-ups &amp; reviews</h3><div class="jr-mo-grid"><div><span class="jr-mo-label">What&apos;s happening</span><p class="jr-mo-cell">At least 5 hours a week (20 hours a month, owner estimate) for follow-ups, reviews, thank-yous, and milestone touches.</p></div><div><span class="jr-mo-label">What it costs</span><p class="jr-mo-cell">2 clients × $800 × 12 months = $19,200 a year.</p></div><div class="jr-mo-fix"><span class="jr-mo-label">How we fix it</span><p class="jr-mo-cell">Automatic thank-you emails, anniversary/baby-update touches, and review requests. Proposed.</p></div></div></article></div><div class="jr-mo-total"><strong>Your missed opportunity: $163,200 a year (about $13,600 a month)</strong><p>Even if you only recovered half, that&apos;s $81,600.</p></div><p class="jr-mo-get"><strong>What you get:</strong> $10,000 setup plus $299 a month. At these estimates, gross payback is about 1.0 weeks ($3,000 ÷ $163,200 × 52 ≈ 0.96), if realized evenly — before other costs.</p><p class="jr-mo-foot">All figures are estimates for illustration, not measured results from your business. Proposed automations are not yet built. Not a guarantee.</p></div></div><!--JR_MO_MODAL_END--><!--JR_MO_JS_START--><script id="javier-missed-opportunity-js">
-(function(){
-  function $(id){return document.getElementById(id)}
-  var card, modal, closeBtn, lastFocus=null;
-  function openModal(){
-    if(!modal) return;
-    lastFocus = document.activeElement;
-    modal.hidden = false;
-    document.documentElement.style.overflow = 'hidden';
-    if(closeBtn) closeBtn.focus();
-  }
-  function closeModal(){
-    if(!modal || modal.hidden) return;
-    modal.hidden = true;
-    document.documentElement.style.overflow = '';
-    if(lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-  function onKey(e){
-    if(e.key === 'Escape' && modal && !modal.hidden){ e.preventDefault(); closeModal(); }
-  }
-  function wire(){
-    card = $('jr-missed-opportunity-card');
-    modal = $('jr-mo-modal');
-    if(!card || !modal) return;
-    closeBtn = $('jr-mo-close');
-    card.addEventListener('click', function(e){ e.preventDefault(); openModal(); });
-    card.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openModal(); }
-    });
-    if(closeBtn) closeBtn.addEventListener('click', function(e){ e.preventDefault(); closeModal(); });
-    modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
-    document.addEventListener('keydown', onKey);
-  }
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
-  window.JavierMissedOpportunity = {open: openModal, close: closeModal, version: 2};
-})();
-</script><!--JR_MO_JS_END-->
+<!--JR_CT_JS_END-->
 <script id="jr-appt-demo-js">
 /* JR_APPT_DEMO_JS_START
    Visible-only demo appointments. Hardcoded events only; no browser storage and no calendar connection.
