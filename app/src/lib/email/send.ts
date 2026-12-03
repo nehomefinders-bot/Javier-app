@@ -191,11 +191,14 @@ export async function resendAppointmentEmails(appointmentId: string) {
   const db = createAdminClient();
   const { data: appt, error } = await db
     .from("appointments")
-    .select("id, title, service_name, starts_at, ends_at, all_day, address, notes, status, customer:customers(full_name, email, phone)")
+    .select("id, title, service_name, starts_at, ends_at, all_day, address, notes, status, is_demo, customer:customers(full_name, email, phone)")
     .eq("id", appointmentId)
     .maybeSingle();
   if (error) throw error;
   if (!appt) throw new Error("Appointment not found");
+  if (appt.is_demo) {
+    return { status: "skipped_no_key" as const, customerEmailed: false };
+  }
   const raw = appt.customer as { full_name?: string; email?: string | null; phone?: string | null } | { full_name?: string; email?: string | null; phone?: string | null }[] | null;
   const customer = Array.isArray(raw) ? raw[0] ?? null : raw;
   const settings = await import("@/lib/scheduling/settings").then((m) => m.getSchedulingSettings());

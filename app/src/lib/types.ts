@@ -39,6 +39,7 @@ export interface Customer {
   email: string | null;
   phone: string | null;
   notes: string | null;
+  is_demo?: boolean;
   created_at: string;
 }
 

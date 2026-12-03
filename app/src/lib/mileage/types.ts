@@ -17,6 +17,7 @@ export interface Trip {
   distance_provider: string | null;
   needs_review: boolean;
   review_reason: string | null;
+  is_demo?: boolean;
   edited: boolean;
   created_at: string;
   updated_at: string;

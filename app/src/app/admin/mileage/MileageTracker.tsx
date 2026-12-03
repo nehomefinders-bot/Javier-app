@@ -1,6 +1,7 @@
 "use client";
 
 import { Toast } from "@/components/Toast";
+import { DemoBadge } from "@/components/DemoBadge";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MonthlyMileage, PublicSettings, Trip } from "@/lib/mileage/types";
@@ -380,7 +381,7 @@ export function MileageTracker({
                     {t.appointment_title && <div className="muted mt-small">{t.appointment_title}</div>}
                     {t.needs_review && <div className="mt-small mt-warn">{t.review_reason}</div>}
                   </td>
-                  <td>{t.purpose}</td>
+                  <td>{t.purpose} <DemoBadge show={t.is_demo} /></td>
                   <td>
                     <span className={`badge mt-src ${t.mode}`}>{SOURCE_LABEL[t.source] ?? t.source}</span>
                     {t.mode === "auto" && t.edited && <div className="muted mt-small">edited</div>}

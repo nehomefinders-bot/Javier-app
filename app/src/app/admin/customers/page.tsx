@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer } from "@/lib/types";
+import { DemoBadge } from "@/components/DemoBadge";
 
 export default async function CustomersPage({
   searchParams,
@@ -15,7 +16,7 @@ export default async function CustomersPage({
 
   let query = supabase
     .from("customers")
-    .select("id, full_name, email, phone, created_at, projects(count)")
+    .select("id, full_name, email, phone, is_demo, created_at, projects(count)")
     .order("created_at", { ascending: false })
     .limit(200);
 
@@ -52,7 +53,7 @@ export default async function CustomersPage({
           <tbody>
             {customers.map((c) => (
               <tr key={c.id}>
-                <td><Link href={`/admin/customers/${c.id}`}>{c.full_name}</Link></td>
+                <td><Link href={`/admin/customers/${c.id}`}>{c.full_name}</Link> <DemoBadge show={c.is_demo} /></td>
                 <td>{c.email}</td>
                 <td>{c.phone ?? "—"}</td>
                 <td>{c.projects?.[0]?.count ?? 0}</td>

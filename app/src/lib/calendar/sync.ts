@@ -78,6 +78,7 @@ export async function syncCalendar(opts: { trigger: string }): Promise<CalendarS
       .from("appointments")
       .select("id")
       .in("sync_state", ["pending", "error", "local_only"])
+      .eq("is_demo", false)
       .gte("ends_at", timeMin.toISOString())
       .limit(100);
     for (const p of pending ?? []) {

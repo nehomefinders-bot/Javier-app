@@ -186,6 +186,7 @@ tbody tr:hover td { background: #f3f6fb; }
 .badge.invoiced, .badge.sent, .badge.locked { background: #fbeed3; color: #8a5300; }
 .badge.booked { background: #dbe4fb; color: #173d8a; }
 .badge.shot, .badge.uploaded { background: #f9dbe3; color: #63112b; }
+.badge.demo { background: #f3e6c8; color: #5e4513; letter-spacing: 0.04em; text-transform: uppercase; margin-left: 6px; }
 
 .kv { display: grid; grid-template-columns: 140px 1fr; gap: 0.4rem 1rem; }
 

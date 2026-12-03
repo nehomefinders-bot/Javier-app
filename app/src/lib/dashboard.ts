@@ -128,32 +128,37 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
     db
       .from("appointments")
       .select("starts_at")
+      .eq("is_demo", false)
       .neq("status", "cancelled")
       .gte("starts_at", from.start.toISOString())
       .lt("starts_at", thisMonth.end.toISOString()),
     db
       .from("payments")
-      .select("amount_cents, created_at")
+      .select("amount_cents, created_at, invoices!inner(is_demo)")
       .eq("status", "succeeded")
+      .eq("invoices.is_demo", false)
       .gte("created_at", from.start.toISOString())
       .lt("created_at", thisMonth.end.toISOString()),
     db
       .from("mileage_trips")
       .select("miles, trip_date")
+      .eq("is_demo", false)
       .is("deleted_at", null)
       .gte("trip_date", from.startDate)
       .lt("trip_date", thisMonth.endDate),
     db.from("invoice_balances").select("invoice_id, balance_cents").gt("balance_cents", 0),
-    db.from("projects").select("status"),
-    db.from("galleries").select("delivery_status, released_at, first_downloaded_at, project_id"),
+    db.from("projects").select("status").eq("is_demo", false),
+    db.from("galleries").select("delivery_status, released_at, first_downloaded_at, project_id").eq("is_demo", false),
     db
       .from("appointments")
       .select("id", { count: "exact", head: true })
+      .eq("is_demo", false)
       .eq("ready_for_upload", true)
       .neq("status", "cancelled"),
     db
       .from("appointments")
       .select("id, title, service_name, starts_at, all_day, address, status, customer:customers(full_name)")
+      .eq("is_demo", false)
       .neq("status", "cancelled")
       .gte("starts_at", todayStart.toISOString())
       .lt("starts_at", weekEnd.toISOString())
@@ -162,6 +167,7 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
     db
       .from("intake_submissions")
       .select("id", { count: "exact", head: true })
+      .eq("is_demo", false)
       .gte("created_at", new Date(todayStart.getTime() - 7 * 86400000).toISOString()),
   ]);
   for (const r of [appts, pays, trips, balances, projects, galleries, upcoming]) if (r.error) throw r.error;
@@ -193,6 +199,7 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
     ? await db
         .from("invoices")
         .select("id, number, due_date, status, customer:customers(full_name)")
+        .eq("is_demo", false)
         .in("id", owedIds)
         .in("status", ["sent", "partially_paid"])
     : { data: [], error: null };

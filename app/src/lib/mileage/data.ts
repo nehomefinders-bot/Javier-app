@@ -10,7 +10,7 @@ import { IRS_STANDARD } from "./types";
  */
 
 export const TRIP_COLUMNS =
-  "id, trip_date, miles, from_address, to_address, purpose, notes, mode, source, source_ref, appointment_title, appointment_start, distance_provider, needs_review, review_reason, edited, created_at, updated_at";
+  "id, trip_date, miles, from_address, to_address, purpose, notes, mode, source, source_ref, appointment_title, appointment_start, distance_provider, needs_review, review_reason, edited, is_demo, created_at, updated_at";
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 

@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formatMoney, stripeConfigured } from "@/lib/invoices";
 import { createClient } from "@/lib/supabase/server";
 import { newInvoice } from "./actions";
+import { DemoBadge } from "@/components/DemoBadge";
 import "./invoices.css";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ interface Row {
   sent_at: string | null;
   paid_at: string | null;
   created_at: string;
+  is_demo?: boolean;
   customers: { id: string; full_name: string } | null;
   projects: { id: string; title: string } | null;
 }
@@ -45,7 +47,7 @@ export default async function InvoicesPage({
   const [{ data: invoices }, { data: projects }] = await Promise.all([
     supabase
       .from("invoices")
-      .select("id, number, description, amount_cents, currency, status, due_date, sent_at, paid_at, created_at, customers(id, full_name), projects(id, title)")
+      .select("id, number, description, amount_cents, currency, status, due_date, sent_at, paid_at, created_at, is_demo, customers(id, full_name), projects(id, title)")
       .order("created_at", { ascending: false })
       .returns<Row[]>(),
     supabase
@@ -148,7 +150,7 @@ export default async function InvoicesPage({
             {shown.map((i) => (
               <tr key={i.id}>
                 <td>
-                  <Link href={`/admin/invoices/${i.id}`}>{i.number}</Link>
+                  <Link href={`/admin/invoices/${i.id}`}>{i.number}</Link> <DemoBadge show={i.is_demo} />
                 </td>
                 <td>{i.customers ? <Link href={`/admin/customers/${i.customers.id}`}>{i.customers.full_name}</Link> : "—"}</td>
                 <td>{i.projects?.title ?? "—"}</td>

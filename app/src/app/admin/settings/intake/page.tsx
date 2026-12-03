@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { DemoBadge } from "@/components/DemoBadge";
 import { CopyLink } from "@/components/CopyLink";
 import { requireAdmin } from "@/lib/auth";
 import { formatDuration } from "@/lib/job-time";
@@ -32,6 +33,7 @@ interface Row {
   };
   customer_id: string | null;
   project_id: string | null;
+  is_demo?: boolean;
   services: { name: string } | null;
 }
 
@@ -47,7 +49,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
 
   let q = supabase
     .from("intake_submissions")
-    .select("id, created_at, status, estimated_minutes, answers, customer_id, project_id, services(name)")
+    .select("id, created_at, status, estimated_minutes, answers, customer_id, project_id, is_demo, services(name)")
     .order("created_at", { ascending: false })
     .limit(100);
   q = show === "archived" ? q.eq("status", "archived") : q.neq("status", "archived");
@@ -120,6 +122,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
                   <td>
                     {r.customer_id ? <Link href={`/admin/customers/${r.customer_id}`}>{a.name}</Link> : a.name}
                     {a.partner_name ? ` & ${a.partner_name}` : ""}
+                    <DemoBadge show={r.is_demo} />
                     <div className="muted" style={{ fontSize: 12 }}>{[a.email, a.phone].filter(Boolean).join(" · ")}</div>
                   </td>
                   <td>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SubmitButton } from "@/components/SubmitButton";
 import { SavedToast } from "@/components/Toast";
 import { AppShell } from "@/components/AppShell";
+import { DemoBadge } from "@/components/DemoBadge";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Customer, Gallery, Invoice, Project } from "@/lib/types";
@@ -27,7 +28,7 @@ export default async function CustomerProfilePage({
 
   const { data: customer } = await supabase
     .from("customers")
-    .select("id, full_name, email, phone, notes, created_at")
+    .select("id, full_name, email, phone, notes, is_demo, created_at")
     .eq("id", id)
     .maybeSingle<Customer>();
   if (!customer) notFound();
@@ -65,7 +66,7 @@ export default async function CustomerProfilePage({
       <SavedToast message="Client saved." />
       <div className="hero">
         <div>
-          <h1>{customer.full_name}</h1>
+          <h1>{customer.full_name} <DemoBadge show={customer.is_demo} /></h1>
           <p className="muted">
             Client since {new Date(customer.created_at).toLocaleDateString("en-US")} ·{" "}
             {login?.length ? "Has portal login" : "No portal login yet"}

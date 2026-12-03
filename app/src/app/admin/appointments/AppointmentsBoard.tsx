@@ -7,6 +7,7 @@ import type { Appointment, AvailabilityBlock, CalendarSyncSummary } from "@/lib/
 import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
 import { Toast } from "@/components/Toast";
+import { DemoBadge } from "@/components/DemoBadge";
 import { appointmentEmailNotice, emailStatusLabel, isFailedOrSkippedEmail, showResendEmailButton } from "@/lib/email/send-status";
 import { CalendarView } from "./CalendarView";
 import { AdminSlotPicker, AppointmentTravelHints } from "./AppointmentsTravel";
@@ -341,7 +342,7 @@ export function AppointmentsBoard({
           <span>{a.all_day ? (a.status === "requested" ? "Time not set" : "All day") : `${timeLabel(a.starts_at)} – ${timeLabel(a.ends_at)}`}</span>
         </div>
         <div>
-          <div className="ap-title">{a.customer?.full_name ? `${a.customer.full_name} · ${a.title}` : a.title}</div>
+          <div className="ap-title">{a.customer?.full_name ? `${a.customer.full_name} · ${a.title}` : a.title} <DemoBadge show={a.is_demo} /></div>
           <div className="ap-meta">
             {a.address && <span>{a.address}</span>}
             {a.customer?.phone && <span>{a.customer.phone}</span>}

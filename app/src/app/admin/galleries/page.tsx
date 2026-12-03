@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { DemoBadge } from "@/components/DemoBadge";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { openGallery } from "./actions";
@@ -16,6 +17,7 @@ interface GalleryListRow {
   delivery_status: string;
   access_granted: boolean;
   created_at: string;
+  is_demo?: boolean;
   customers: { id: string; full_name: string } | null;
   projects: { id: string; title: string; property_address: string | null; status: string } | null;
 }
@@ -47,7 +49,7 @@ export default async function GalleriesPage({
   const [{ data: galleries }, { data: stats }, { data: projects }] = await Promise.all([
     supabase
       .from("galleries")
-      .select("id, title, delivery_status, access_granted, created_at, customers(id, full_name), projects(id, title, property_address, status)")
+      .select("id, title, delivery_status, access_granted, created_at, is_demo, customers(id, full_name), projects(id, title, property_address, status)")
       .order("created_at", { ascending: false })
       .returns<GalleryListRow[]>(),
     supabase.from("gallery_stats").select("gallery_id, photo_count, sample_count, total_bytes, last_upload_at"),
@@ -164,7 +166,7 @@ export default async function GalleriesPage({
               return (
                 <tr key={g.id}>
                   <td>
-                    <Link href={`/admin/galleries/${g.id}`}>{g.title}</Link>
+                    <Link href={`/admin/galleries/${g.id}`}>{g.title}</Link> <DemoBadge show={g.is_demo} />
                     {g.projects?.property_address && <div className="muted gl-sub">{g.projects.property_address}</div>}
                   </td>
                   <td>

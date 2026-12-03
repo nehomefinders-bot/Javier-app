@@ -550,3 +550,60 @@ do not block a clock time).
 - `GET /api/dashboard/summary` (admin only) → `getDashboardSummary()` in `src/lib/dashboard.ts`. Eastern time for "today" and "this month".
 - Reads your tables: `appointments` (bookings per month, next 7 days, `ready_for_upload` queue), `mileage_trips` (miles per month, `deleted_at` excluded), `intake_submissions` (new inquiries this week).
 - The dashboard home (`/index.html`) gets `public/dashboard-live.js`, injected by `scripts/copy-demo.mjs` like `app-bridge.js`. It swaps the top stats and "Today at a Glance" for live numbers and hides the DEMO appointments panel. If the API fails, the original design stays.
+
+## Removing DEMO sample data
+
+Sample rows added so every live admin tab looks populated are flagged `is_demo = true` (migration `0024_demo_flag.sql`) and labeled **DEMO** in names, titles, notes, and a tan DEMO badge in the UI.
+
+They use blank emails, `email_status` null, appointment `source = admin`, and `sync_state = local_only`. Calendar sync and resend skip `is_demo` so these rows are never pushed to Google Calendar and never emailed.
+
+To remove them (after a SELECT to confirm you are only touching demo rows), run this in the Supabase SQL editor. It never deletes `is_demo = false` rows, the four real customers, Google-imported events, or `TEST - TEMP`.
+
+```sql
+-- Preview first
+select 'customers' as t, id, full_name as label from public.customers where is_demo
+union all select 'projects', id, title from public.projects where is_demo
+union all select 'appointments', id, title from public.appointments where is_demo
+union all select 'galleries', id, title from public.galleries where is_demo
+union all select 'invoices', id, number from public.invoices where is_demo
+union all select 'mileage', id, purpose from public.mileage_trips where is_demo
+union all select 'intake', id, coalesce(answers->>'name','') from public.intake_submissions where is_demo
+union all select 'blocks', id, title from public.availability_blocks where is_demo;
+
+-- Then delete, FK-safe order
+update public.projects set appointment_id = null where is_demo;
+
+delete from public.payments
+  where invoice_id in (select id from public.invoices where is_demo)
+     or invoice_id in (select i.id from public.invoices i
+                       join public.customers c on c.id = i.customer_id where c.is_demo);
+
+delete from public.invoice_items
+  where invoice_id in (select id from public.invoices where is_demo);
+
+delete from public.photos
+  where gallery_id in (select id from public.galleries where is_demo);
+
+delete from public.email_log
+  where appointment_id in (select id from public.appointments where is_demo)
+     or submission_id in (select id from public.intake_submissions where is_demo)
+     or gallery_id in (select id from public.galleries where is_demo);
+
+delete from public.gallery_access_log
+  where gallery_id in (select id from public.galleries where is_demo);
+
+delete from public.invoices where is_demo;
+delete from public.galleries where is_demo;
+delete from public.mileage_trips where is_demo;
+delete from public.availability_blocks where is_demo;
+delete from public.appointments where is_demo;
+delete from public.intake_submissions where is_demo;
+delete from public.projects where is_demo;
+delete from public.customer_addresses
+  where customer_id in (select id from public.customers where is_demo);
+delete from public.customers where is_demo;
+```
+
+Seed SQL (idempotent, fixed UUIDs) lives at `supabase/demo_seed.sql`. Do not re-apply it unless you intend to restore the sample rows.
+
+Static dashboard sections in `src/index.html` (Pricing Sheets, Contracts, Demo proof, Storage, and any hidden static tabs) already show built-in sample/DEMO UI and are not stored in Supabase. The dashboard home now also shows live counts from `GET /api/dashboard/summary` (demo appointments and trips are excluded).

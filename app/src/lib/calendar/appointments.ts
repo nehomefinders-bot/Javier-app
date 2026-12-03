@@ -7,7 +7,7 @@ import type { Appointment, AppointmentStatus } from "./types";
 import { checkTravelRadius, type TravelWarning } from "@/lib/scheduling/travel";
 
 export const APPOINTMENT_COLUMNS =
-  "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, ready_for_upload, slot_override, override_note, email_status, created_at, updated_at, customer:customers(full_name, email, phone)";
+  "id, title, service_name, service_id, customer_id, project_id, starts_at, ends_at, all_day, address, notes, status, source, google_event_id, google_html_link, sync_state, sync_error, synced_at, completed_at, ready_for_upload, slot_override, override_note, email_status, is_demo, created_at, updated_at, customer:customers(full_name, email, phone, is_demo)";
 
 export class AppointmentError extends Error {
   constructor(message: string, public status = 400) {
@@ -49,6 +49,7 @@ export async function getUpcomingAppointments({
     .gte("starts_at", from.toISOString())
     .lte("starts_at", to.toISOString())
     .neq("status", "cancelled")
+    .eq("is_demo", false)
     .order("starts_at")
     .limit(Math.min(Math.max(limit, 1), 200));
   if (customerId) q = q.eq("customer_id", customerId);
@@ -152,6 +153,11 @@ export async function pushAppointment(id: string): Promise<Appointment> {
     throw new AppointmentError("Appointment not found", 404);
   }
   const a = data as unknown as Appointment & { google_calendar_id?: string };
+
+  if (a.is_demo) {
+    await db.from("appointments").update({ sync_state: "local_only", sync_error: null }).eq("id", id);
+    return { ...a, sync_state: "local_only" };
+  }
 
   if (cfg.mode !== "google" || !cfg.serviceAccount || !cfg.calendarId) {
     await db.from("appointments").update({ sync_state: "local_only", sync_error: null }).eq("id", id);
