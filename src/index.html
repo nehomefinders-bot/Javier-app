@@ -259,16 +259,32 @@ button.item,button.stat{font:inherit;color:inherit;text-align:left;width:100%}
 <script>
 /* Sidebar keys hidden for now. Empty this array to restore them. */
 window.HIDDEN_NAV = ["marketing", "payroll", "insurance", "docs", "sop"];
+/* Features hidden everywhere (sidebar, dashboard tiles, tool search). Their
+   pages and any saved data are kept. Remove a key to bring it back. */
+window.HIDDEN_FEATURES = ["finance", "quickbooks", "tax", "client-touches"];
+window.HIDDEN_LINKS = ["javier-zillow-link"];
 (function () {
-  var keys = window.HIDDEN_NAV || [];
+  function hide(el) {
+    el.hidden = true;
+    el.style.display = "none";
+  }
+  var keys = (window.HIDDEN_NAV || []).concat(window.HIDDEN_FEATURES || []);
   var nav = document.querySelector(".sidebar .nav");
   if (!nav) return;
   keys.forEach(function (k) {
-    nav.querySelectorAll('[data-k="' + k + '"]').forEach(function (el) {
-      el.hidden = true;
-      el.style.display = "none";
-    });
+    nav.querySelectorAll('[data-k="' + k + '"]').forEach(hide);
   });
+  (window.HIDDEN_LINKS || []).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) hide(el);
+  });
+  function hideTiles() {
+    (window.HIDDEN_FEATURES || []).forEach(function (k) {
+      document.querySelectorAll('#v-dashboard [onclick*="go(\'' + k + '\')"]').forEach(hide);
+    });
+  }
+  if (document.readyState !== "loading") hideTiles();
+  else document.addEventListener("DOMContentLoaded", hideTiles);
 })();
 </script>
 <div class="tagline">Stay behind<br>the lens.</div></aside><main class="main-area"><div class="top"><div class="search"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Search tools, e.g. invoices, RAW, reviews…" oninput="srch(this.value)"></div><div class="topright"><div class="welcome"><b>Welcome, Javier</b>Proposed by Endless Prospects</div><div class="motto">Shoot. Deliver.<br>Get paid.</div></div></div><section class="view" id="v-dashboard"><button class="btn back hidden" id="dback" onclick="back()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Back</button><div class="hero"><div><h1>Javier’s Business Dashboard</h1><p>What Endless Prospects can take off your plate</p></div><div class="script">Built for you.</div></div>
@@ -581,7 +597,7 @@ function render(st){cur=st;const [kind,k,n]=st.split(':');
   '<div class="ex note"><h4>Preview only</h4><p>Built for you as part of this plan. Nothing here is connected yet.</p></div></div>'+
   '<div class="exnav"><button class="btn" onclick="go(\''+k+'\')">See all '+s.name+' tools</button><button class="btn" onclick="go(\'dashboard\')">Dashboard</button></div>';show('v-tool')}
  else if(kind==='q'){const q=k,r=document.getElementById('v-results');nav_('');
-  const hits=[];for(const sk in T){for(const n in T[sk].items){const it=T[sk].items[n];if((it.t+' '+it.d+' '+T[sk].name).replace(/<[^>]+>/g,'').toLowerCase().includes(q))hits.push([sk,n,it])}}
+  const hits=[];for(const sk in T){if((window.HIDDEN_FEATURES||[]).includes(sk))continue;for(const n in T[sk].items){const it=T[sk].items[n];if((it.t+' '+it.d+' '+T[sk].name).replace(/<[^>]+>/g,'').toLowerCase().includes(q))hits.push([sk,n,it])}}
   r.innerHTML='<button class="btn back" onclick="back()">← Back</button><div class="detailhead"><div><h2>Search: '+q.replace(/</g,'&lt;')+'</h2><p>'+hits.length+' matching tools</p></div></div><div class="items">'+(hits.length?hits.map(h=>'<button class="item click" onclick="tool(\''+h[0]+'\','+h[1]+')"><span class="meta">'+T[h[0]].name+'</span><div class="ih"><span class="ib">'+h[2].ic+'</span><b>'+h[2].t+'</b><span class="more">›</span></div><p>'+h[2].d+'</p></button>').join(''):'<div class="empty">No matching tools. Try invoices, RAW or reviews.</div>')+'</div>';show('v-results')}}
 function push(st){if(st===cur)return;H.push(cur);render(st)}
 function go(k){document.getElementById('q').value='';push(k==='dashboard'?'dashboard':'sec:'+k)}
