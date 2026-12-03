@@ -3,10 +3,15 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { formatMoney } from "@/lib/invoices";
 import type { Project } from "@/lib/types";
+import { isGalleryUnlocked } from "@/lib/access";
+import { signThumbs } from "@/lib/galleries";
+import "./portal.css";
+
+export const dynamic = "force-dynamic";
 
 /**
  * Customer portal home. RLS limits every query here to the signed-in
- * customer's own records (drafts are never shown). Galleries come with A7.
+ * customer's own records (drafts are never shown).
  */
 export default async function PortalHome() {
   const session = await requireCustomer();
@@ -36,8 +41,60 @@ export default async function PortalHome() {
     .neq("status", "void")
     .order("created_at", { ascending: false });
 
+  // A7: galleries with a cover photo. Locked -> watermarked preview, unlocked -> clean thumbnail.
+  const { data: galleryRows } = await supabase
+    .from("galleries")
+    .select("id, title, delivery_status, created_at, photos(id, preview_path, thumb_path, status, sort_order)")
+    .order("created_at", { ascending: false })
+    .returns<{
+      id: string;
+      title: string;
+      delivery_status: string;
+      photos: { id: string; preview_path: string | null; thumb_path: string | null; status: string; sort_order: number }[];
+    }[]>();
+  const galleries = await Promise.all(
+    (galleryRows ?? []).map(async (g) => {
+      const photos = (g.photos ?? []).filter((p) => p.status === "uploaded").sort((a, b) => a.sort_order - b.sort_order);
+      const unlocked = photos.length ? await isGalleryUnlocked(g.id) : false;
+      const cover = unlocked
+        ? photos.find((p) => p.thumb_path)?.thumb_path ?? null
+        : photos.find((p) => p.preview_path)?.preview_path ?? null;
+      return { id: g.id, title: g.title, count: photos.length, unlocked, downloaded: g.delivery_status === "downloaded", cover };
+    }),
+  );
+  const covers = await signThumbs(galleries.map((g) => g.cover).filter(Boolean) as string[], 1800);
+
   return (
     <>
+      {galleries.some((g) => g.count > 0) && (
+        <>
+          <h1>Your galleries</h1>
+          <div className="pg-cards">
+            {galleries
+              .filter((g) => g.count > 0)
+              .map((g) => (
+                <Link key={g.id} className="pg-card" href={`/portal/galleries/${g.id}`}>
+                  {g.cover && covers[g.cover] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={covers[g.cover]} alt="" loading="lazy" />
+                  ) : (
+                    <div className="pg-noimg">{g.count} photos</div>
+                  )}
+                  <div className="pg-card-body">
+                    <div>
+                      <strong>{g.title}</strong>
+                      <div className="muted">{g.count} photo{g.count === 1 ? "" : "s"}</div>
+                    </div>
+                    <span className={`badge ${g.unlocked ? "released" : "locked"}`}>
+                      {g.unlocked ? (g.downloaded ? "Downloaded" : "Ready") : "Locked"}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+          </div>
+        </>
+      )}
+
       <h1>Your projects</h1>
       {!projects?.length ? (
         <p className="muted">No projects yet.</p>

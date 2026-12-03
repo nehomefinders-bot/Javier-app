@@ -1,0 +1,34 @@
+/* A7 client portal: galleries */
+.pg-back { margin-bottom: 12px; }
+.pg-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.pg-head h1 { font-family: Georgia, "Times New Roman", serif; font-weight: normal; font-size: 28px; }
+.pg-lock {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  background: #fff8e8; border: 1px solid #ecd08f; border-radius: 12px; padding: 16px 18px; margin-bottom: 18px;
+}
+.pg-lock p { margin-top: 4px; max-width: 560px; }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.pg-item { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(13, 27, 54, 0.12); }
+.pg-item img, .pg-noimg { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--mist); }
+.pg-noimg { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+.pg-grid.locked .pg-item img { -webkit-user-drag: none; user-select: none; }
+.pg-item figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; font-size: 12.5px; }
+.pg-item figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.pg-dl { font-weight: 700; white-space: nowrap; }
+.pg-more { margin-top: 14px; }
+.dl-all { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.dl-all .muted, .dl-all .error-text { font-size: 12.5px; }
+.error-text { color: var(--danger); }
+
+/* Portal home: gallery cards */
+.pg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 10px 0 28px; }
+.pg-card { display: block; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(13, 27, 54, 0.12); color: inherit; }
+.pg-card:hover { text-decoration: none; box-shadow: 0 4px 14px rgba(13, 27, 54, 0.16); }
+.pg-card img, .pg-card .pg-noimg { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+.pg-card div.pg-card-body { padding: 10px 12px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pg-card strong { font-size: 14px; }
+.portal h2 { margin-top: 26px; margin-bottom: 8px; }
+@media (max-width: 600px) {
+  .pg-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .dl-all { align-items: stretch; width: 100%; }
+}

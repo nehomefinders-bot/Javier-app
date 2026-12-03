@@ -28,7 +28,19 @@ export async function GET(
   if (!decision.allowed) return denyResponse(decision);
 
   const wantsDownload = url.searchParams.get("download") === "1" && decision.download;
-  const target = await signedUrl(decision.path, { download: wantsDownload });
+  const target = await signedUrl(decision.path, {
+    download: wantsDownload ? decision.filename.replace(/[\\/:*?"<>|]+/g, "_") || true : false,
+  });
+
+  // A7: a client downloading a full-resolution file marks the gallery "Downloaded".
+  if (wantsDownload && decision.isCustomer) {
+    try {
+      const { recordDownload } = await import("@/lib/delivery");
+      await recordDownload(decision.galleryId, "photo");
+    } catch (e) {
+      console.error("recordDownload failed", e);
+    }
+  }
 
   const res = NextResponse.redirect(target, 302);
   res.headers.set("Cache-Control", "private, no-store");

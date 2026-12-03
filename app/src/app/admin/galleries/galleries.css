@@ -154,3 +154,16 @@ button.gl-pick:hover { filter: none; }
   .gl-files li { grid-template-columns: minmax(0, 1fr) 110px; }
   .gl-fsize { display: none; }
 }
+
+/* A7 delivery panel */
+.gl-delivery { margin-bottom: 14px; }
+.gl-delivery-head { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.gl-delivery-head p { font-size: 13px; margin-top: 4px; }
+.gl-delivery-actions { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 240px; }
+.gl-delivery-actions input[name="note"] { width: 100%; }
+.gl-delivery-actions label { font-size: 12.5px; gap: 6px; }
+.gl-log { margin-top: 12px; font-size: 13px; }
+.gl-log summary { cursor: pointer; font-weight: 600; }
+.gl-log ul { list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.error-text { color: var(--danger); }
+@media (max-width: 700px) { .gl-delivery-actions { min-width: 0; width: 100%; } }

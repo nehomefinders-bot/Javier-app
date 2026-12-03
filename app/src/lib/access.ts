@@ -79,7 +79,7 @@ export async function isGalleryUnlocked(galleryId: string): Promise<boolean> {
 export type PhotoVariant = "original" | "preview" | "thumb";
 
 export type PhotoDecision =
-  | { allowed: true; path: string; download: boolean }
+  | { allowed: true; path: string; download: boolean; galleryId: string; filename: string; isCustomer: boolean }
   | { allowed: false; status: 401 | 403 | 404; reason: string };
 
 /**
@@ -103,11 +103,12 @@ export async function canAccessPhoto(
   const { data: photo } = await db
     .from("photos")
     .select(
-      "id, original_path, preview_path, thumb_path, gallery:galleries!inner(id, customer_id, access_granted)",
+      "id, filename, original_path, preview_path, thumb_path, gallery:galleries!inner(id, customer_id, access_granted)",
     )
     .eq("id", photoId)
     .maybeSingle<{
       id: string;
+      filename: string;
       original_path: string;
       preview_path: string | null;
       thumb_path: string | null;
@@ -122,7 +123,7 @@ export async function canAccessPhoto(
   if (session.profile.role === "admin") {
     const path = pathFor(variant);
     return path
-      ? { allowed: true, path, download: variant === "original" }
+      ? { allowed: true, path, download: variant === "original", galleryId: photo.gallery.id, filename: photo.filename, isCustomer: false }
       : { allowed: false, status: 404, reason: "File variant not available" };
   }
 
@@ -138,7 +139,7 @@ export async function canAccessPhoto(
 
   const path = pathFor(variant);
   if (!path) return { allowed: false, status: 404, reason: "File variant not available" };
-  return { allowed: true, path, download: variant === "original" };
+  return { allowed: true, path, download: variant === "original", galleryId: g.id, filename: photo.filename, isCustomer: true };
 }
 
 /**

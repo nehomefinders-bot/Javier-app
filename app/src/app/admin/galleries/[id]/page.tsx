@@ -8,6 +8,7 @@ import type { Photo } from "@/lib/types";
 import { toggleAccess } from "../actions";
 import { formatBytes, statusLabel } from "../format";
 import { GalleryManager, type GridPhoto } from "./GalleryManager";
+import { DeliveryPanel } from "./DeliveryPanel";
 import "../galleries.css";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,16 @@ interface GalleryDetail {
   projects: { id: string; title: string; property_address: string | null; status: string } | null;
 }
 
-export default async function GalleryPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function GalleryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
   const session = await requireAdmin();
   const { id } = await params;
+  const { ok, error } = await searchParams;
   const supabase = await createClient();
 
   const { data: gallery } = await supabase
@@ -98,6 +106,18 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           </span>
         </div>
       </div>
+
+      {ok && <p className="alert alert-ok">{ok}</p>}
+      {error && <p className="alert alert-error">{error}</p>}
+
+      <DeliveryPanel
+        galleryId={gallery.id}
+        projectId={gallery.projects?.id ?? null}
+        photoCount={grid.length}
+        accessGranted={gallery.access_granted}
+        customerName={gallery.customers?.full_name ?? "the client"}
+        customerEmail={gallery.customers?.email ?? null}
+      />
 
       <div className="card gl-access">
         <div>

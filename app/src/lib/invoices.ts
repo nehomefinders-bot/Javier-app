@@ -356,23 +356,13 @@ export async function settleIfPaid(invoiceId: string): Promise<boolean> {
   await db.from("projects").update({ status: "paid" }).eq("id", inv.project_id).neq("status", "delivered");
   const { data: gallery } = await db
     .from("galleries")
-    .select("id, delivery_status, released_at")
+    .select("id, released_at")
     .eq("project_id", inv.project_id)
     .maybeSingle();
   if (gallery && !gallery.released_at) {
-    await db
-      .from("galleries")
-      .update({
-        released_at: now,
-        released_by: null,
-        delivery_status: gallery.delivery_status === "downloaded" ? "downloaded" : "released",
-      })
-      .eq("id", gallery.id);
-    await db.from("gallery_access_log").insert({
-      gallery_id: gallery.id,
-      action: "auto_release",
-      note: `Invoice ${inv.number} paid in full`,
-    });
+    // A7: unlock + "Your photos are ready" email (email failures never block payment)
+    const { releaseGallery } = await import("@/lib/delivery");
+    await releaseGallery(gallery.id, { actorId: null, auto: true, note: `Invoice ${inv.number} paid in full` });
   }
   return true;
 }
