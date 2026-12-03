@@ -536,3 +536,11 @@ New settings (Settings > Notifications): notification email and
 auto-confirm (default off). Migration: `0020_public_booking.sql`. Timed
 `requested` appointments now count as busy (all-day inquiry holds still
 do not block a clock time).
+
+## A7 Payment-controlled delivery (Aileen), migration 0023
+
+- **Client gallery:** `/portal/galleries/{id}`. Locked = your watermarked previews only (`photos.preview_path`) plus Pay buttons. Unlocked = clean thumbnails, per-photo download, and **Download all** (browser-side zip via `client-zip`; files come from short-lived signed URLs returned by `GET /api/galleries/{id}/download`).
+- **Unlock rule unchanged:** `gallery_is_unlocked()` (every invoice paid, or `released_at` set). `settleIfPaid` now calls `releaseGallery()` in `src/lib/delivery.ts`.
+- **"Your photos are ready" email:** `sendGalleryReadyEmail()` sends through Resend and logs to your `email_log` with the new kind `gallery_ready` and new column `email_log.gallery_id`. Reuses `emailFromAddress()`, `resendConfigured()`, `publicSiteUrl()` from `src/lib/email/send.ts`.
+- **Manual release / undo / resend email:** Delivery panel on `/admin/galleries/{id}`. Logged in `gallery_access_log` (new actions `download`, `ready_email`).
+- **Downloaded:** a client download sets `galleries.delivery_status = 'downloaded'`, `first_downloaded_at`, `download_count`, and the project to `delivered`. Admin downloads are not counted.
