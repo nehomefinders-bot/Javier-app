@@ -156,12 +156,19 @@
           "<small>Today’s shoots</small><b>" + (up.today_count ? plural(up.today_count, "shoot") : "No shoots today") + "</b>" +
           "<span>" + (next ? "Next: " + esc(next.when) + " · " + esc(next.customer || next.title) : "Nothing booked in the next 7 days") + "</span></a>" +
           '<a class="click" style="text-decoration:none;color:inherit" href="' + LINKS.galleries + '">' +
-          "<small>Deliveries</small><b>" + plural(del.awaiting_upload + del.uploaded, "gallery", "galleries") + " to finish</b>" +
+          "<small>Deliveries</small><b>" +
+          (del.awaiting_upload + del.uploaded + del.locked + del.ready
+            ? plural(del.awaiting_upload + del.uploaded + del.locked + del.ready, "gallery", "galleries") + " in progress"
+            : "All delivered") +
+          "</b>" +
           "<span>" +
           (del.awaiting_upload ? '<span class="jl-badge blue">' + del.awaiting_upload + " to upload</span>" : "") +
+          (del.uploaded ? '<span class="jl-badge blue">' + del.uploaded + " to invoice</span>" : "") +
           (del.locked ? '<span class="jl-badge amber">' + del.locked + " waiting on payment</span>" : "") +
           (del.ready ? '<span class="jl-badge blue">' + del.ready + " not downloaded</span>" : "") +
-          (!del.awaiting_upload && !del.locked && !del.ready ? "All caught up" : "") +
+          (!del.awaiting_upload && !del.uploaded && !del.locked && !del.ready
+            ? del.downloaded ? plural(del.downloaded, "gallery", "galleries") + " downloaded this month" : "Nothing waiting"
+            : "") +
           "</span></a>" +
           '<a class="click" style="text-decoration:none;color:inherit" href="' + LINKS.invoices + '">' +
           "<small>Unpaid invoices</small><b>" + (r.open_count ? money(r.owed_cents) : "All paid") + "</b>" +
