@@ -161,19 +161,20 @@
 .sh-more { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
 .sh-more li { border-bottom: 1px solid var(--line); }
 .sh-more a {
-  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 22px 18px; height: 100%;
+  display: flex; flex-direction: column; gap: 6px; padding: 22px 44px 22px 18px; height: 100%; position: relative;
   border-right: 1px solid var(--line); transition: background 0.3s;
 }
 .sh-more li:first-child a { border-left: 1px solid var(--line); }
 .sh-more a:hover { background: var(--bg2); }
 .sh-more-t { font-family: var(--serif); font-size: 24px; line-height: 1.15; color: var(--ink); }
-.sh-more-d { grid-column: 1; font-size: 13px; color: var(--muted); line-height: 1.6; }
-.sh-more-a { grid-row: 1 / span 2; align-self: center; color: var(--gold2); font-size: 20px; }
+.sh-more-d { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.sh-more-a { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--gold2); font-size: 20px; }
 
-/* Portfolio */
+/* Portfolio — editorial 12-column mosaic (dense, no gaps) */
 .sh-portfolio { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .sh-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; gap: 8px;
+  display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 120px;
+  grid-auto-flow: dense; gap: 8px;
 }
 .sh-tile { position: relative; margin: 0; overflow: hidden; background: #1d1b18; }
 .sh-tile img { object-fit: cover; transition: transform 1.1s; }
@@ -183,10 +184,15 @@
   font-size: 10.5px; letter-spacing: 0.24em; text-transform: uppercase; color: #fff;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
 }
-.sh-tile-1 { grid-row: span 2; }
-.sh-tile-2 { grid-column: span 2; }
-.sh-tile-6 { grid-row: span 2; }
-.sh-tile-8 { grid-column: span 2; }
+.sh-tile-1 { grid-column: span 4; grid-row: span 6; }
+.sh-tile-2 { grid-column: span 4; grid-row: span 3; }
+.sh-tile-3 { grid-column: span 4; grid-row: span 3; }
+.sh-tile-4 { grid-column: span 4; grid-row: span 3; }
+.sh-tile-5 { grid-column: span 4; grid-row: span 3; }
+.sh-tile-6 { grid-column: span 3; grid-row: span 4; }
+.sh-tile-7 { grid-column: span 6; grid-row: span 2; }
+.sh-tile-8 { grid-column: span 3; grid-row: span 4; }
+.sh-tile-9 { grid-column: span 6; grid-row: span 2; }
 
 /* About */
 .sh-about-grid { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
@@ -270,9 +276,16 @@
   .sh-intro-grid, .sh-about-grid, .sh-testi-grid { grid-template-columns: 1fr; }
   .sh-services, .sh-step-list { grid-template-columns: 1fr; }
   .sh-about-pic, .sh-testi-pic { max-width: 520px; width: 100%; }
-  .sh-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 220px; }
-  .sh-tile-1, .sh-tile-6 { grid-row: span 2; }
-  .sh-tile-2, .sh-tile-8 { grid-column: span 1; }
+  .sh-grid { grid-template-columns: repeat(6, 1fr); grid-auto-rows: 90px; }
+  .sh-tile-1 { grid-column: span 3; grid-row: span 5; }
+  .sh-tile-2 { grid-column: span 3; grid-row: span 2; }
+  .sh-tile-3 { grid-column: span 3; grid-row: span 3; }
+  .sh-tile-4 { grid-column: span 3; grid-row: span 3; }
+  .sh-tile-5 { grid-column: span 3; grid-row: span 3; }
+  .sh-tile-6 { grid-column: span 3; grid-row: span 4; }
+  .sh-tile-7 { grid-column: span 3; grid-row: span 2; }
+  .sh-tile-8 { grid-column: span 3; grid-row: span 4; }
+  .sh-tile-9 { grid-column: span 6; grid-row: span 2; }
   .sh-contact-list { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -281,8 +294,8 @@
   .sh-hero { min-height: 88vh; }
   .sh-hero-in { padding-top: 120px; }
   .sh-more { grid-template-columns: 1fr; }
-  .sh-more a, .sh-more li:nth-child(odd) a { border-left: 0; border-right: 0; padding-left: 0; padding-right: 0; }
-  .sh-grid { grid-auto-rows: 170px; }
+  .sh-more a, .sh-more li:nth-child(odd) a { border-left: 0; border-right: 0; padding-left: 0; padding-right: 36px; }
+
   .sh-btn { width: 100%; }
   .sh-ctas { flex-direction: column; align-items: stretch; }
   .sh-head-row .sh-btn { width: auto; }

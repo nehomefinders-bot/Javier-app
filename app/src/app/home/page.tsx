@@ -95,14 +95,15 @@ const MORE_SERVICES = [
 ];
 
 const PORTFOLIO = [
-  { src: "/home/service-weddings.jpg", alt: "Bride in a white gown and veil under a garden arbor", label: "Weddings" },
+  // Order matters: it matches the mosaic placements .sh-tile-1 … .sh-tile-9 in home.css.
+  { src: "/home/blog-five-bridge.jpg", alt: "Jordan and Larissa's summer wedding at Five Bridge Inn", label: "Weddings" },
   { src: "/home/testimonial-taryn-corey.jpg", alt: "Taryn and Corey's sunset wedding portrait on the dock by Javier Rosa Photography", label: "Weddings" },
   { src: "/home/blog-barker-house.jpg", alt: "Chris and Chantelle Rosa's wedding at The Barker House", label: "Weddings" },
   { src: "/home/service-elopements.jpg", alt: "Couple sharing a quiet moment under a veil", label: "Elopements" },
   { src: "/home/blog-tips.jpg", alt: "Bride getting ready with her bridesmaids", label: "Getting ready" },
-  { src: "/home/blog-five-bridge.jpg", alt: "Jordan and Larissa's summer wedding at Five Bridge Inn", label: "Weddings" },
   { src: "/home/service-engagements.jpg", alt: "Couple on a boat during an engagement session", label: "Engagements" },
   { src: "/home/realestate-aerial.jpg", alt: "Aerial drone view of a coastal New England shoreline", label: "Real estate" },
+  { src: "/home/service-weddings.jpg", alt: "Bride in a white gown and veil under a garden arbor", label: "Weddings" },
   { src: "/home/realestate-exterior.jpg", alt: "Coastal home exterior photographed for a listing", label: "Real estate" },
 ];
 
