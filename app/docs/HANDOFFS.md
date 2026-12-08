@@ -607,3 +607,8 @@ delete from public.customers where is_demo;
 Seed SQL (idempotent, fixed UUIDs) lives at `supabase/demo_seed.sql`. Do not re-apply it unless you intend to restore the sample rows.
 
 Static dashboard sections in `src/index.html` (Pricing Sheets, Contracts, Demo proof, Storage, and any hidden static tabs) already show built-in sample/DEMO UI and are not stored in Supabase. The dashboard home now also shows live counts from `GET /api/dashboard/summary` (demo appointments and trips are excluded).
+
+## Help & Tutorial page (Aileen)
+
+- `/admin/help` (admin only): the video tutorial (`public/help/app-tutorial.mp4`, with poster) and the user manual rendered from `src/content/user-manual.ts` (markdown, via `marked`). "Help & Tutorial" is the last sidebar item on every page (`HELP_ITEM` in nav-items.ts, and app-bridge.js on the dashboard).
+- `.mp4` files are now skipped by the middleware matcher, like images.

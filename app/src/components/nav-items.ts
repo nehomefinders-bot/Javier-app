@@ -22,6 +22,7 @@ const LIVE: Record<string, string> = {
   appointments: "/admin/appointments",
   mileage: "/admin/mileage",
   settings: "/admin/settings",
+  help: "/admin/help",
 };
 
 const RAW = [
@@ -118,6 +119,15 @@ export const SETTINGS_ITEM: NavItem = {
   live: true,
 };
 
+/** Help & training: video tutorial and user manual */
+export const HELP_ITEM: NavItem = {
+  key: "help",
+  label: "Help & Tutorial",
+  svg: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.9"/><path d="M12 17h.01"/>',
+  href: LIVE.help,
+  live: true,
+};
+
 const BASE: NavItem[] = RAW.map((i) => ({
   key: i.key,
   label: i.label,
@@ -151,6 +161,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   ...EXTRA_AFTER_DOCS,
   ...BASE.slice(docsIndex + 1),
   SETTINGS_ITEM,
+  HELP_ITEM,
 ];
 
 export const NAV_ITEMS: NavItem[] = ALL_NAV_ITEMS.filter((item) => !HIDDEN_NAV.includes(item.key));
