@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Appointment, AvailabilityBlock } from "@/lib/calendar/types";
+import { formatTime12 } from "@/lib/time12";
 
 /**
  * Native calendar (month / week / day / agenda) for the Appointments page.
@@ -57,8 +58,7 @@ export function CalendarView({
   const [view, setView] = useState<View>("month");
   const [anchor, setAnchor] = useState(today); // any day inside the visible period
 
-  const timeLabel = (iso: string) =>
-    new Date(iso).toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "").toLowerCase();
+  const timeLabel = (iso: string) => formatTime12(iso, tz);
   const hm = (iso: string) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 
@@ -224,8 +224,7 @@ export function CalendarView({
           <div className="ap-day-labels">
             {hours.map((h) => (
               <div key={h} className="ap-day-label" style={{ height: HOUR_PX }}>
-                {((h + 11) % 12) + 1}
-                {h < 12 ? "am" : "pm"}
+                {((h + 11) % 12) + 1} {h < 12 ? "AM" : "PM"}
               </div>
             ))}
           </div>

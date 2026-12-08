@@ -4,6 +4,7 @@ import { getSettings as getMileageSettings } from "@/lib/mileage/data";
 import { WEEKDAYS, getSchedulingSettings } from "@/lib/scheduling/settings";
 import { getGoogleRoutesUsage } from "@/lib/travel/adapter";
 import { SettingsTabs } from "../SettingsTabs";
+import { TimePicker12 } from "@/components/TimePicker12";
 import { saveScheduling } from "./actions";
 import "./scheduling.css";
 
@@ -84,8 +85,8 @@ export default async function SchedulingPage({
                     {label}
                   </label>
                   <span className="muted">Open</span>
-                  <input type="time" name={`start_${d}`} defaultValue={hours?.open ?? "09:00"} />
-                  <input type="time" name={`end_${d}`} defaultValue={hours?.close ?? "17:00"} />
+                  <TimePicker12 name={`start_${d}`} defaultValue={hours?.open ?? "09:00"} label={`${label} open`} />
+                  <TimePicker12 name={`end_${d}`} defaultValue={hours?.close ?? "17:00"} label={`${label} close`} />
                 </div>
               );
             })}

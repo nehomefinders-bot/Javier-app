@@ -4,6 +4,7 @@ import { addressLines, type BusinessProfile } from "@/lib/business-profile";
 import { LogoUploader } from "./LogoUploader";
 import { SettingsTabs } from "./SettingsTabs";
 import { updateAddress, updateGeneral, updateRepresentative } from "./actions";
+import { formatTime12 } from "@/lib/time12";
 
 const CURRENCIES = [
   ["USD", "US Dollar (USD)"],
@@ -238,7 +239,7 @@ export function BusinessProfileView({
         </div>
       </div>
       <p className="muted bp-updated">
-        Last updated {updated.getTime() > 0 ? updated.toLocaleString("en-US", { timeZone: p.timezone, dateStyle: "medium", timeStyle: "short" }) : "never"}
+        Last updated {updated.getTime() > 0 ? `${updated.toLocaleDateString("en-US", { timeZone: p.timezone, dateStyle: "medium" })}, ${formatTime12(updated, p.timezone)}` : "never"}
       </p>
     </AppShell>
   );

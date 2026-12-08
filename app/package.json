@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/calendar/gap.test.ts src/lib/travel/estimate.test.ts src/lib/booking/validate.test.ts src/lib/booking/window.test.ts src/lib/email/send-status.test.ts"
+    "test": "tsx --test src/lib/calendar/gap.test.ts src/lib/travel/estimate.test.ts src/lib/booking/validate.test.ts src/lib/booking/window.test.ts src/lib/email/send-status.test.ts src/lib/time12.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

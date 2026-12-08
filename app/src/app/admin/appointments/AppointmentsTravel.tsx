@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { TravelEstimateLabel } from "@/components/TravelEstimateLabel";
 import type { TravelSource } from "@/lib/travel/types";
+import { formatTime12 } from "@/lib/time12";
 
 type Estimate = {
   minutes: number;
@@ -33,7 +34,7 @@ async function postEstimate(body: object): Promise<Estimate | null> {
 }
 
 function timeHm(iso: string, tz: string) {
-  return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  return formatTime12(iso, tz);
 }
 
 /** Drive time from the mileage home base (and optional previous job) to this address. */

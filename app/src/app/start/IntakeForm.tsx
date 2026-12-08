@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addonsForMany, estimateMany, formatDuration, type AddonRule, type ServiceRule } from "@/lib/job-time";
 import { submitIntakeAction, type SubmitState } from "./actions";
+import { formatTime12 } from "@/lib/time12";
 
 const GUEST_COUNTS = ["Just us two", "Under 50", "50 to 100", "100 to 150", "150 to 200", "200+"];
 const HEARD = ["Instagram", "Facebook", "Google", "A friend or family member", "Wedding venue / vendor", "Real estate agent", "Past client", "Other"];
@@ -25,11 +26,7 @@ function easternYmdPlus(days: number): string {
 }
 
 function formatEasternTime(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
+  return formatTime12(iso, "America/New_York");
 }
 
 /** Javier's "Check your date" inquiry / booking form, with the job-time estimate. */

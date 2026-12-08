@@ -1,3 +1,4 @@
+import { formatTime12 } from "@/lib/time12";
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -230,14 +231,15 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
   }
 
   // Upcoming shoots (next 7 days)
-  const fmtWhen = (iso: string, allDay: boolean) =>
-    new Intl.DateTimeFormat("en-US", {
+  const fmtWhen = (iso: string, allDay: boolean) => {
+    const day = new Intl.DateTimeFormat("en-US", {
       timeZone: TZ,
       weekday: "short",
       month: "short",
       day: "numeric",
-      ...(allDay ? {} : { hour: "numeric", minute: "2-digit" }),
     }).format(new Date(iso));
+    return allDay ? day : `${day}, ${formatTime12(iso, TZ)}`;
+  };
   const items = (upcoming.data ?? []).map((a) => {
     const c = a.customer as { full_name?: string } | { full_name?: string }[] | null;
     return {

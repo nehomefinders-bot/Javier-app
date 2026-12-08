@@ -23,3 +23,11 @@
   .sch-day { grid-template-columns: 1fr 1fr; }
   .sch-add { grid-template-columns: 1fr; }
 }
+
+/* 12-hour pickers: stack open/close under the day on narrow screens */
+.sch-day .tp12 { justify-self: start; }
+@media (max-width: 640px) {
+  .sch-day { grid-template-columns: 1fr; }
+  .sch-day .tp12 { width: 100%; }
+  .sch-day .tp12 select { flex: 1 1 0; }
+}

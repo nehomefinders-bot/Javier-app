@@ -362,3 +362,24 @@ button.link-danger { background: none; border: 0; box-shadow: none; color: var(-
   pointer-events: none;
 }
 .jr-toast.error { background: #a3202b; }
+
+/* 12-hour time picker (hour : minute AM/PM) — replaces native <input type="time"> */
+.tp12 {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+.tp12 select {
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 16px; /* prevents iOS zoom on focus */
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  flex: 0 1 auto;
+  width: auto;
+}
+.tp12 select.tp12-period { font-weight: 700; }
+.tp12-sep { font-weight: 700; color: var(--ink, #1b2a3a); }

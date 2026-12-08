@@ -1,3 +1,4 @@
+import { formatTime12 } from "@/lib/time12";
 import { escapeHtml } from "./escape";
 
 export const BUSINESS_NAME = "Javier Rosa Photography";
@@ -29,18 +30,17 @@ export function formatEastern(iso: string, allDay = false): string {
       year: "numeric",
     }).format(d);
   }
-  return (
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/New_York",
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-    }).format(d)
-  );
+  const day = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(d);
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "short" })
+    .formatToParts(d)
+    .find((p) => p.type === "timeZoneName")?.value;
+  return `${day} at ${formatTime12(d)} ${zone ?? "ET"}`;
 }
 
 export function customerEmail(input: BookingEmailInput): { subject: string; html: string; text: string } {

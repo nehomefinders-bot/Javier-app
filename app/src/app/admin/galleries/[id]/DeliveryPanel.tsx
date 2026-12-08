@@ -2,6 +2,7 @@ import { isGalleryUnlocked } from "@/lib/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { relockNow, releaseNow, sendReadyEmailNow } from "../actions";
+import { formatTime12 } from "@/lib/time12";
 
 interface Props {
   galleryId: string;
@@ -24,14 +25,12 @@ const ACTION_LABEL: Record<string, string> = {
 
 const fmt = (iso: string | null) =>
   iso
-    ? new Intl.DateTimeFormat("en-US", {
+    ? `${new Intl.DateTimeFormat("en-US", {
         timeZone: "America/New_York",
         month: "short",
         day: "numeric",
         year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(new Date(iso))
+      }).format(new Date(iso))}, ${formatTime12(iso)}`
     : "—";
 
 /** A7 admin controls: delivery status, manual release, re-lock, ready email, audit log. */

@@ -8,10 +8,12 @@ import { TEMP_BADGE_TEXT } from "@/lib/calendar/types";
 import { zonedToUtc } from "@/lib/mileage/ics";
 import { Toast } from "@/components/Toast";
 import { DemoBadge } from "@/components/DemoBadge";
+import { TimePicker12 } from "@/components/TimePicker12";
 import { appointmentEmailNotice, emailStatusLabel, isFailedOrSkippedEmail, showResendEmailButton } from "@/lib/email/send-status";
 import { CalendarView } from "./CalendarView";
 import { AdminSlotPicker, AppointmentTravelHints } from "./AppointmentsTravel";
 import { CustomerPicker, type PickedCustomer } from "./CustomerPicker";
+import { formatTime12 } from "@/lib/time12";
 
 class ApiError extends Error {
   constructor(
@@ -122,7 +124,7 @@ export function AppointmentsBoard({
     new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
   const dayLabel = (iso: string) =>
     new Date(iso).toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" });
-  const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
+  const timeLabel = (iso: string) => formatTime12(iso, tz);
 
   const toIso = (date: string, time: string) => {
     const [y, m, d] = date.split("-").map(Number);
@@ -586,11 +588,11 @@ export function AppointmentsBoard({
                 <>
                   <label>
                     Start ({tz.split("/")[1]?.replace("_", " ")} time)
-                    <input type="time" required value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
+                    <TimePicker12 required value={form.start} onChange={(v) => setForm({ ...form, start: v })} label="Start time" />
                   </label>
                   <label>
                     End
-                    <input type="time" required value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />
+                    <TimePicker12 required value={form.end} onChange={(v) => setForm({ ...form, end: v })} label="End time" />
                   </label>
                 </>
               )}
@@ -721,11 +723,11 @@ export function AppointmentsBoard({
                 <>
                   <label>
                     Start
-                    <input type="time" required value={blockForm.start} onChange={(e) => setBlockForm({ ...blockForm, start: e.target.value })} />
+                    <TimePicker12 required value={blockForm.start} onChange={(v) => setBlockForm({ ...blockForm, start: v })} label="Block start time" />
                   </label>
                   <label>
                     End
-                    <input type="time" required value={blockForm.end} onChange={(e) => setBlockForm({ ...blockForm, end: e.target.value })} />
+                    <TimePicker12 required value={blockForm.end} onChange={(v) => setBlockForm({ ...blockForm, end: v })} label="Block end time" />
                   </label>
                 </>
               )}

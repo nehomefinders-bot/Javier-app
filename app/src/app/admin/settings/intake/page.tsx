@@ -8,6 +8,7 @@ import { formatDuration } from "@/lib/job-time";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsTabs } from "../SettingsTabs";
 import { setRequestStatus } from "./actions";
+import { formatTime12 } from "@/lib/time12";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Intake form – Javier Rosa Photography" };
@@ -118,7 +119,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
                 .join(" · ");
               return (
                 <tr key={r.id}>
-                  <td>{new Date(r.created_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td>{new Date(r.created_at).toLocaleDateString("en-US", { timeZone: "America/New_York", dateStyle: "medium" })}, {formatTime12(r.created_at)}</td>
                   <td>
                     {r.customer_id ? <Link href={`/admin/customers/${r.customer_id}`}>{a.name}</Link> : a.name}
                     {a.partner_name ? ` & ${a.partner_name}` : ""}

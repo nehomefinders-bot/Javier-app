@@ -6,6 +6,7 @@ import { getSchedulingSettings } from "@/lib/scheduling/settings";
 import { SettingsTabs } from "../SettingsTabs";
 import { saveNotifications } from "./actions";
 import "../scheduling/scheduling.css";
+import { formatTime12 } from "@/lib/time12";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Notifications – Javier Rosa Photography" };
@@ -90,7 +91,7 @@ export default async function NotificationsPage({
               <ul className="muted" style={{ paddingLeft: "1.1rem" }}>
                 {log.map((row) => (
                   <li key={row.id}>
-                    {new Date(row.created_at).toLocaleString("en-US", { timeZone: "America/New_York" })} Eastern —{" "}
+                    {new Date(row.created_at).toLocaleDateString("en-US", { timeZone: "America/New_York", dateStyle: "medium" })}, {formatTime12(row.created_at)} Eastern —{" "}
                     {row.kind.replace("_", " ")} to {row.to_email}: {row.status}
                     {row.status === "failed" && row.error ? ` (${row.error})` : ""}
                   </li>
