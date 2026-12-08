@@ -138,7 +138,11 @@ const docsIndex = BASE.findIndex((i) => i.key === "docs");
 const clientsIndex = BASE.findIndex((i) => i.key === "clients");
 
 /** Sidebar keys hidden for now. Empty this array to restore them. */
-export const HIDDEN_NAV: readonly string[] = ["marketing", "payroll", "insurance", "docs", "sop"];
+export const HIDDEN_NAV: readonly string[] = [
+  "marketing", "payroll", "insurance", "docs", "sop",
+  // Hidden features (keep in sync with HIDDEN_FEATURES / HIDDEN_LINKS in src/index.html)
+  "finance", "quickbooks", "tax", "client-touches", "zillow",
+];
 
 const ALL_NAV_ITEMS: NavItem[] = [
   ...BASE.slice(0, clientsIndex + 1),

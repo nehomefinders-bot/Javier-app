@@ -74,7 +74,9 @@
 
     // Keep temporarily hidden sidebar items hidden (HIDDEN_NAV in src/index.html).
     // Click handlers remain so /?s=marketing (and similar) still open the section.
-    var hidden = window.HIDDEN_NAV || ["marketing", "payroll", "insurance", "docs", "sop"];
+    var hidden = (window.HIDDEN_NAV || ["marketing", "payroll", "insurance", "docs", "sop"]).concat(
+      window.HIDDEN_FEATURES || ["finance", "quickbooks", "tax", "client-touches"]
+    );
     hidden.forEach(function (k) {
       document.querySelectorAll('.sidebar .nav [data-k="' + k + '"]').forEach(function (el) {
         el.hidden = true;
