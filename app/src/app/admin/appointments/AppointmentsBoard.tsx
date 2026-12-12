@@ -440,6 +440,29 @@ export function AppointmentsBoard({
 
       {msg && <Toast key={msg.at ?? msg.text} text={msg.text} error={Boolean(msg.error)} onDone={() => setMsg(null)} />}
 
+      <div className="ap-section">
+        <h2>Requests</h2>
+        <span className="muted mt-small">from the inquiry form – not confirmed yet</span>
+      </div>
+      <div className="ap-list">
+        {groups.requests.length ? groups.requests.map(row) : <div className="muted mt-small">No open requests.</div>}
+      </div>
+
+      <div className="ap-section">
+        <h2>Upcoming</h2>
+      </div>
+      <div className="ap-list">
+        {groups.upcoming.length ? groups.upcoming.map(row) : <div className="muted mt-small">Nothing scheduled.</div>}
+      </div>
+
+      <div className="ap-section">
+        <h2>Past 30 days</h2>
+        <span className="muted mt-small">mark shoots complete to move them to upload and log mileage</span>
+      </div>
+      <div className="ap-list">
+        {groups.past.length ? groups.past.map(row) : <div className="muted mt-small">Nothing in the last 30 days.</div>}
+      </div>
+
       <div className="card ap-conn">
         <div className="mt-eyebrow dark">Calendar connection {config.temp ? "(TEMP)" : ""}</div>
         <dl>
@@ -482,29 +505,6 @@ export function AppointmentsBoard({
           feed the Mileage Tracker. Business hours, days off, and the travel radius live in{" "}
           <a href="/admin/settings/scheduling">Settings → Scheduling</a>. Travel times shown here are estimates (Google, OSRM, or the default from Scheduling).
         </div>
-      </div>
-
-      <div className="ap-section">
-        <h2>Requests</h2>
-        <span className="muted mt-small">from the inquiry form – not confirmed yet</span>
-      </div>
-      <div className="ap-list">
-        {groups.requests.length ? groups.requests.map(row) : <div className="muted mt-small">No open requests.</div>}
-      </div>
-
-      <div className="ap-section">
-        <h2>Upcoming</h2>
-      </div>
-      <div className="ap-list">
-        {groups.upcoming.length ? groups.upcoming.map(row) : <div className="muted mt-small">Nothing scheduled.</div>}
-      </div>
-
-      <div className="ap-section">
-        <h2>Past 30 days</h2>
-        <span className="muted mt-small">mark shoots complete to move them to upload and log mileage</span>
-      </div>
-      <div className="ap-list">
-        {groups.past.length ? groups.past.map(row) : <div className="muted mt-small">Nothing in the last 30 days.</div>}
       </div>
 
       {form && (

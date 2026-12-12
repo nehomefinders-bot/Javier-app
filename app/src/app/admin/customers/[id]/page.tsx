@@ -177,11 +177,12 @@ export default async function CustomerProfilePage({
       {invoices?.length ? (
         <div className="table-wrap">
         <table>
-          <thead><tr><th>Invoice</th><th>Amount</th><th>Status</th><th>Due</th></tr></thead>
+          <thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Status</th><th>Due</th></tr></thead>
           <tbody>
             {invoices.map((i) => (
               <tr key={i.id}>
                 <td><Link href={`/admin/invoices/${i.id}`}>{i.number}</Link></td>
+                <td>{customer.full_name}</td>
                 <td>{money(i.amount_cents, i.currency)}</td>
                 <td><span className={`badge ${i.status}`}>{i.status.replace("_", " ")}</span></td>
                 <td>{i.due_date ?? "—"}</td>

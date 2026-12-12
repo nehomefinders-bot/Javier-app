@@ -156,8 +156,8 @@ export default async function GalleriesPage({
               <th>Photos</th>
               <th>Samples</th>
               <th>Size</th>
-              <th>Delivery</th>
-              <th>Client access</th>
+              <th>Status</th>
+              <th>Delivered / Pending</th>
             </tr>
           </thead>
           <tbody>

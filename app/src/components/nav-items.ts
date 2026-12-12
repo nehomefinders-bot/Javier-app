@@ -103,7 +103,7 @@ const RAW = [
 const EXTRA_AFTER_DOCS: NavItem[] = [
   { key: "sop", label: "SOP", svg: "", glyph: "▤", href: "/?s=sop" },
   { key: "pricing-sheets", label: "Pricing Sheets", svg: "", glyph: "▤", href: "/?s=pricing-sheets" },
-  { key: "contracts", label: "Contracts", svg: "", glyph: "▤", href: "/?s=contracts" },
+  { key: "contracts", label: "Contracts / Business Documents", svg: "", glyph: "▤", href: "/?s=contracts" },
   { key: "demo-proof", label: "Demo proof", svg: "", glyph: "▷", href: "/?s=demo-proof" },
   { key: "zillow", label: "Zillow — homepage", svg: "", glyph: "↗", href: "https://www.zillow.com/", external: true },
 ];
