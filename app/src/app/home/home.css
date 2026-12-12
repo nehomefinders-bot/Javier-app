@@ -308,3 +308,5 @@
 @media (prefers-reduced-motion: reduce) {
   .sh *, .sh *::before, .sh *::after { transition: none !important; }
 }
+.sh-footer-legal { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.sh-footer-legal a { text-decoration: underline; text-underline-offset: 3px; }

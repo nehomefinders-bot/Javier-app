@@ -450,6 +450,10 @@ export default function HomePage() {
         </div>
         <div className="sh-wrap sh-footer-bottom">
           <span>© {year} Javier Rosa Photography · Fall River, MA</span>
+          <nav className="sh-footer-legal" aria-label="Legal">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms &amp; Conditions</a>
+          </nav>
           <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
             @javier.rosa.photography
           </a>
