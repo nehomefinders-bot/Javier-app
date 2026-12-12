@@ -196,7 +196,7 @@ export default async function ProjectPage({
 
       {(project.estimated_minutes || project.property_details) && (
         <>
-          <h2>Job details{project.source === "intake" ? " (from the client's intake form)" : ""}</h2>
+          <h2>Job details{project.source === "intake" ? " (from the client's booking form)" : ""}</h2>
           <div className="card">
             <dl className="kv">
               {project.property_details?.services?.length ? (<><dt>Planning</dt><dd>{project.property_details.services.join(" + ")}</dd></>)

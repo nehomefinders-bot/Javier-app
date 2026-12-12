@@ -58,7 +58,7 @@ The sidebar on the left (a menu button on a phone) holds every section. A small 
 | Invoices | Creating, sending and tracking invoices (section 7) |
 | Appointments | Bookings, requests and the calendar (section 4) |
 | Mileage | Business trips and totals (section 9) |
-| Settings | Business profile, services, scheduling, notifications, intake form and watermark (section 2) |
+| Settings | Business profile, services, scheduling, notifications, booking form and watermark (section 2) |
 | Help & Tutorial | This manual and the video tutorial |
 
 **Sign out** sits at the bottom of the sidebar. On a shared computer, always sign out when you finish.
@@ -100,7 +100,7 @@ These rules decide which times clients can book.
 - **Auto-confirm online bookings:** off by default. When off, a time a client picks arrives as a *request* for you to approve. Turn it on only if you want picked times confirmed straight away.
 - **Email delivery** shows whether email sending is set up and lists recent emails.
 
-### Intake form
+### Booking form
 
 - Copy your **share link** to send to clients or put in your social bios.
 - Copy the **embed code** to place the form on your website.

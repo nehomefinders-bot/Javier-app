@@ -5,7 +5,7 @@ const TABS = [
   ["services", "Services & job times", "/admin/settings/services"],
   ["scheduling", "Scheduling", "/admin/settings/scheduling"],
   ["notifications", "Notifications", "/admin/settings/notifications"],
-  ["intake", "Intake form", "/admin/settings/intake"],
+  ["intake", "Booking form", "/admin/settings/intake"],
   ["watermark", "Watermark", "/admin/settings/watermark"],
 ] as const;
 

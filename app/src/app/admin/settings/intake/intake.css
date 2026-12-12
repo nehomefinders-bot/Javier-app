@@ -1,0 +1,7 @@
+/* Booking form settings: share card with a preview snapshot beside the link + Copy button */
+.bf-share { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 18px; align-items: start; min-width: 0; }
+.bf-share-main { min-width: 0; }
+.bf-preview { display: block; border: 1px solid #d8d0bf; border-radius: 12px; overflow: hidden; background: #f7f3ec; line-height: 0; box-shadow: 0 4px 14px #1b2a3a14; }
+.bf-preview img { display: block; width: 100%; height: auto; max-width: 100%; }
+.bf-preview:hover { border-color: #c9a24a; }
+@media (max-width: 760px) { .bf-share { grid-template-columns: 1fr; } .bf-preview { max-width: 420px; } }

@@ -102,7 +102,7 @@ function ServiceFields({ s }: { s?: Service }) {
 
       <label className="sv-check span-3">
         <input type="checkbox" name="active" defaultChecked={s?.active ?? true} />
-        Active — show on the intake form and in the services API. Uncheck to deactivate; existing projects are unchanged.
+        Active — show on the booking form and in the services API. Uncheck to deactivate; existing projects are unchanged.
       </label>
     </div>
   );

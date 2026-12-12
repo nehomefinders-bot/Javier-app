@@ -6,12 +6,13 @@ import { CopyLink } from "@/components/CopyLink";
 import { requireAdmin } from "@/lib/auth";
 import { formatDuration } from "@/lib/job-time";
 import { createClient } from "@/lib/supabase/server";
+import "./intake.css";
 import { SettingsTabs } from "../SettingsTabs";
 import { setRequestStatus } from "./actions";
 import { formatTime12 } from "@/lib/time12";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Intake form – Javier Rosa Photography" };
+export const metadata = { title: "Booking form – Javier Rosa Photography" };
 
 interface Row {
   id: string;
@@ -61,7 +62,7 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
     <AppShell active="settings" email={session.email}>
       <div className="hero">
         <div>
-          <h1>Intake form</h1>
+          <h1>Booking form</h1>
           <p>Clients describe the job, see the estimated time, and their details fill into the app automatically.</p>
         </div>
       </div>
@@ -70,11 +71,19 @@ export default async function IntakeSettingsPage({ searchParams }: { searchParam
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", marginBottom: 8 }}>
         <div className="card stack">
           <h2 style={{ margin: 0 }}>Share the form</h2>
-          <p className="muted">Send this link to clients or put it on your website, social bio or email signature.</p>
-          <CopyLink url={formUrl} />
-          <a className="button secondary" href={formUrl} target="_blank" rel="noopener noreferrer">
-            Open the form
-          </a>
+          <div className="bf-share">
+            <div className="stack bf-share-main">
+              <p className="muted">Send this link to clients or put it on your website, social bio or email signature.</p>
+              <CopyLink url={formUrl} />
+              <a className="button secondary" href={formUrl} target="_blank" rel="noopener noreferrer">
+                Open the form
+              </a>
+            </div>
+            <a className="bf-preview" href="/start" target="_blank" rel="noopener noreferrer" aria-label="Open the booking form in a new tab">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/previews/booking-form-preview.png" alt="Preview of the public booking form" width={640} height={430} loading="lazy" />
+            </a>
+          </div>
         </div>
         <div className="card stack">
           <h2 style={{ margin: 0 }}>Embed on a website or GHL</h2>
