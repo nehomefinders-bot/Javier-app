@@ -104,8 +104,10 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
       try {
         const layers = map.getStyle().layers ?? [];
         const labelLayer = layers.find((l) => l.type === "symbol" && (l.layout as { "text-field"?: unknown })?.["text-field"]);
-        const hasBuildings = layers.some((l) => l.id === "building-3d");
-        if (!hasBuildings && map.getSource("openmaptiles")) {
+        const existing3d = layers.find((l) => l.type === "fill-extrusion");
+        if (existing3d) {
+          map.setLayerZoomRange(existing3d.id, 12, 24);
+        } else if (map.getSource("openmaptiles")) {
           for (const l of layers) if (l.id === "building") map.setLayoutProperty(l.id, "visibility", "none");
           map.addLayer(
             {
@@ -113,7 +115,7 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
               source: "openmaptiles",
               "source-layer": "building",
               type: "fill-extrusion",
-              minzoom: 13,
+              minzoom: 12,
               paint: {
                 "fill-extrusion-color": "#d9d2c5",
                 "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],

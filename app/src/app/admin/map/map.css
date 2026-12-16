@@ -101,6 +101,7 @@
   .lm-actions { width: 100%; }
   .lm-actions .lm-btn { flex: 1 1 calc(50% - 8px); padding: 8px 10px; font-size: 13px; }
   .lm-map { height: 58vh; min-height: 340px; }
-  .lm-legend { font-size: 11px; gap: 4px 10px; left: 8px; top: 8px; padding: 6px 8px; }
+  .lm-legend { font-size: 11px; gap: 4px 10px; left: 8px; right: 8px; top: auto; bottom: 26px; max-width: none; padding: 6px 8px; }
+  .lm-mode { bottom: auto; top: 8px; left: 8px; right: auto; }
   .lm .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }
