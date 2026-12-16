@@ -612,3 +612,10 @@ Static dashboard sections in `src/index.html` (Pricing Sheets, Contracts, Demo p
 
 - `/admin/help` (admin only): the video tutorial (`public/help/app-tutorial.mp4`, with poster) and the user manual rendered from `src/content/user-manual.ts` (markdown, via `marked`). "Help & Tutorial" is the last sidebar item on every page (`HELP_ITEM` in nav-items.ts, and app-bridge.js on the dashboard).
 - `.mp4` files are now skipped by the middleware matcher, like images.
+
+## Live Map (`/admin/map`), migration 0026
+
+- 3D map (MapLibre GL JS + OpenFreeMap vector tiles, no API key) showing Javier's last shared location, the next shoot, and stops for today, the next 7 days, and DEMO appointments.
+- Location is opt-in only: it is saved to `location_pings` only while an admin presses **Share my location** with the page open (at most once every 20 s). Nothing is tracked in the background.
+- With no real ping, the latest DEMO ping (or a built-in DEMO Fall River position) is shown and labeled DEMO.
+- Demo cleanup: `delete from public.location_pings where is_demo; delete from public.appointments where id in ('c4444444-4444-4444-8444-444444444441','c4444444-4444-4444-8444-444444444442');`

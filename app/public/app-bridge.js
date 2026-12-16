@@ -15,6 +15,7 @@
     photos: "/admin/galleries",
     invoices: "/admin/invoices",
     appointments: "/admin/appointments",
+    map: "/admin/map",
     mileage: "/admin/mileage",
     settings: "/admin/settings",
     help: "/admin/help",
@@ -30,6 +31,16 @@
   }
 
   ready(function () {
+    // Live Map sits right after Appointments in the sidebar
+    var apptForMap = document.querySelector('.sidebar .nav button[data-k="appointments"]');
+    if (apptForMap && !document.querySelector('.sidebar .nav button[data-k="map"]')) {
+      var mp = document.createElement("button");
+      mp.setAttribute("data-k", "map");
+      mp.innerHTML =
+        '<span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/><circle cx="12" cy="10" r="1.6"/></svg></span>Live Map';
+      apptForMap.parentNode.insertBefore(mp, apptForMap.nextSibling);
+    }
+
     // Mileage tracker (P8) sits under Appointments in the sidebar
     var appt = document.querySelector('.sidebar .nav button[data-k="appointments"]');
     if (appt && !document.querySelector('.sidebar .nav button[data-k="mileage"]')) {

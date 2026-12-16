@@ -20,6 +20,7 @@ const LIVE: Record<string, string> = {
   photos: "/admin/galleries",
   invoices: "/admin/invoices",
   appointments: "/admin/appointments",
+  map: "/admin/map",
   mileage: "/admin/mileage",
   settings: "/admin/settings",
   help: "/admin/help",
@@ -50,6 +51,11 @@ const RAW = [
     "key": "appointments",
     "label": "Appointments",
     "svg": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>"
+  },
+  {
+    "key": "map",
+    "label": "Live Map",
+    "svg": "<path d=\"M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z\"/><path d=\"M9 4v13.5M15 6.5V20\"/><circle cx=\"12\" cy=\"10\" r=\"1.6\"/>"
   },
   {
     "key": "mileage",
