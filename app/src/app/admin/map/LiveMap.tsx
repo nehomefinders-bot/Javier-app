@@ -6,6 +6,21 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { LiveMapData, MapStop } from "@/lib/map/types";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const SAT_KEY = "jr-live-map-base";
+const ESRI_IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const ESRI_ATTR = "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community";
+
+/** Layer groups in the OpenFreeMap "liberty" style, used to switch Map / Satellite by visibility only. */
+type LayerKind = "ground" | "road" | "building" | "label";
+function layerKind(l: { id: string; type: string; "source-layer"?: string }): LayerKind | null {
+  if (l.id.startsWith("lm-")) return null;
+  const sl = l["source-layer"] ?? "";
+  if (l.type === "fill-extrusion" || sl === "building") return "building";
+  if (l.type === "symbol") return "label";
+  if (sl === "transportation" || l.id.startsWith("aeroway_runway") || l.id.startsWith("aeroway_taxiway")) return "road";
+  return "ground";
+}
+
 const COLORS = { you: "#2f6fd6", next: "#d9531e", upcoming: "#0d1b36", completed: "#6b7280", gold: "#c9a24a" };
 
 function esc(s: string | null | undefined) {
@@ -44,7 +59,10 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
   const [sharing, setSharing] = useState(false);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [satellite, setSatellite] = useState(false);
   const [ready, setReady] = useState(false);
+  const layerKindsRef = useRef<{ id: string; kind: LayerKind }[]>([]);
+  const labelPaintRef = useRef<Record<string, { color: unknown; halo: unknown; haloWidth: unknown }>>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
@@ -100,6 +118,38 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
       }
     });
     map.on("load", () => {
+      // Satellite imagery (Esri World Imagery, no key) sits under everything and is shown on demand.
+      try {
+        const first = map.getStyle().layers?.[0]?.id;
+        map.addSource("lm-satellite", {
+          type: "raster",
+          tiles: [ESRI_IMAGERY],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: ESRI_ATTR,
+        });
+        map.addLayer({ id: "lm-satellite", type: "raster", source: "lm-satellite", layout: { visibility: "none" } }, first);
+        layerKindsRef.current = (map.getStyle().layers ?? [])
+          .map((l) => ({ id: l.id, kind: layerKind(l as { id: string; type: string }) }))
+          .filter((x): x is { id: string; kind: LayerKind } => x.kind !== null);
+        const safeGet = (id: string, prop: string) => {
+          try {
+            return map.getPaintProperty(id, prop);
+          } catch {
+            return undefined;
+          }
+        };
+        for (const { id, kind } of layerKindsRef.current) {
+          if (kind !== "label") continue;
+          labelPaintRef.current[id] = {
+            color: safeGet(id, "text-color"),
+            halo: safeGet(id, "text-halo-color"),
+            haloWidth: safeGet(id, "text-halo-width"),
+          };
+        }
+      } catch {
+        /* satellite is optional */
+      }
       // 3D buildings
       try {
         const layers = map.getStyle().layers ?? [];
@@ -146,6 +196,13 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
         paint: { "line-color": COLORS.next, "line-width": 5 },
       });
       map.addLayer({
+        id: "lm-day-casing",
+        type: "line",
+        source: "lm-day",
+        layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+        paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.85 },
+      });
+      map.addLayer({
         id: "lm-day",
         type: "line",
         source: "lm-day",
@@ -160,6 +217,62 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Remember the Map / Satellite choice.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(SAT_KEY) === "satellite") setSatellite(true);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  // Switch base map by layer visibility only, so stops, routes, markers and the camera stay put.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const vis = (id: string, on: boolean) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    };
+    vis("lm-satellite", satellite);
+    for (const { id, kind } of layerKindsRef.current) {
+      if (kind === "ground") vis(id, !satellite);
+      if (kind === "building") vis(id, !satellite && mode3d || (!satellite && id === "building"));
+      if (kind === "road") {
+        // Keep faint road lines on imagery for orientation; labels stay readable below.
+        const layer = map.getLayer(id);
+        if (layer?.type === "line") map.setPaintProperty(id, "line-opacity", satellite ? 0.3 : 1);
+      }
+      if (kind === "label" && map.getLayer(id)?.type === "symbol") {
+        const orig = labelPaintRef.current[id] ?? { color: undefined, halo: undefined, haloWidth: undefined };
+        try {
+          if (satellite) {
+            map.setPaintProperty(id, "text-color", "#ffffff");
+            map.setPaintProperty(id, "text-halo-color", "rgba(0,0,0,0.85)");
+            map.setPaintProperty(id, "text-halo-width", 1.6);
+          } else {
+            if (orig.color !== undefined) map.setPaintProperty(id, "text-color", orig.color as string);
+            if (orig.halo !== undefined) map.setPaintProperty(id, "text-halo-color", orig.halo as string);
+            if (orig.haloWidth !== undefined) map.setPaintProperty(id, "text-halo-width", orig.haloWidth as number);
+          }
+        } catch {
+          /* icon-only symbol layers have no text paint */
+        }
+      }
+    }
+    vis("lm-day-casing", satellite);
+    if (map.getLayer("lm-day")) map.setPaintProperty("lm-day", "line-color", satellite ? "#ffd166" : COLORS.upcoming);
+    if (map.getLayer("lm-route-casing")) map.setPaintProperty("lm-route-casing", "line-width", satellite ? 10 : 8);
+  }, [satellite, ready, mode3d]);
+
+  const chooseBase = (sat: boolean) => {
+    setSatellite(sat);
+    try {
+      window.localStorage.setItem(SAT_KEY, sat ? "satellite" : "map");
+    } catch {
+      /* storage unavailable */
+    }
+  };
 
   // ---- markers + lines whenever data changes ----
   useEffect(() => {
@@ -331,6 +444,10 @@ export default function LiveMap({ initial }: { initial: LiveMapData }) {
           </button>
           <button type="button" className="lm-btn" onClick={recenter}>Recenter on me</button>
           <button type="button" className="lm-btn" onClick={fitAll}>Show all stops</button>
+          <div className="lm-seg" role="group" aria-label="Map or satellite view">
+            <button type="button" className={!satellite ? "is-on" : ""} aria-pressed={!satellite} onClick={() => chooseBase(false)}>Map</button>
+            <button type="button" className={satellite ? "is-on" : ""} aria-pressed={satellite} onClick={() => chooseBase(true)}>Satellite</button>
+          </div>
           <button type="button" className="lm-btn" onClick={toggle3d} aria-pressed={mode3d}>
             {mode3d ? "Switch to 2D" : "Switch to 3D"}
           </button>

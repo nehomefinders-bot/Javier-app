@@ -105,3 +105,9 @@
   .lm-mode { bottom: auto; top: 8px; left: 8px; right: auto; }
   .lm .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }
+
+/* Map / Satellite segmented control */
+.lm-seg { display: inline-flex; min-height: 44px; border-radius: 999px; border: 1px solid #c9d0da; background: #fff; overflow: hidden; }
+.lm-seg button { min-height: 44px; min-width: 64px; padding: 8px 16px; border: 0; background: transparent; color: var(--navy); font: inherit; font-weight: 600; cursor: pointer; }
+.lm-seg button.is-on { background: var(--navy); color: #f6efe2; }
+@media (max-width: 600px) { .lm-seg { flex: 1 1 100%; } .lm-seg button { flex: 1; } }
